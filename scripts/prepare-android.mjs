@@ -2,6 +2,9 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 const root = process.cwd();
+const packageJson = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const appVersion = packageJson.version;
+if (typeof appVersion !== "string" || appVersion.split(".").length !== 3) throw new Error("Invalid package version.");
 const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
 const variablesPath = join(root, "android/variables.gradle");
 const gradlePath = join(root, "android/app/build.gradle");
@@ -56,7 +59,7 @@ if (!Number.isSafeInteger(runNumber) || runNumber < 1) throw new Error("GITHUB_R
 if (!/\bversionCode\s+\d+/.test(gradle)) throw new Error("No se encontró versionCode en app/build.gradle.");
 gradle = gradle.replace(/\bversionCode\s+\d+/, "versionCode " + runNumber);
 if (!/\bversionName\s+["'][^"']+["']/.test(gradle)) throw new Error("No se encontró versionName en app/build.gradle.");
-gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.6.0-preview.' + runNumber + '"');
+gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "' + appVersion + '-preview.' + runNumber + '"');
 await writeFile(gradlePath, gradle);
 
 await mkdir(dirname(activityPath), { recursive: true });

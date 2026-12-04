@@ -47,7 +47,7 @@ jobs:
         run: npx tauri icon public/orionguard-icon.svg --output src-tauri/icons
 
       - name: Copy icon into the web bundle
-        run: Copy-Item src-tauri/icons/128x128.png public/orionguard-icon.png
+        run: Copy-Item src-tauri/icons/128x128@2x.png public/orionguard-icon.png
 
       - name: Build Windows desktop installers
         run: npm run tauri:build
@@ -69,13 +69,14 @@ jobs:
         run: |
           $files = Get-ChildItem -Path "src-tauri/target/release/bundle" -Recurse -File | Where-Object { $_.Extension -in @(".msi", ".exe") }
           if (-not $files -or $files.Count -lt 2) { throw "No se encontraron los dos instaladores de Windows esperados." }
-          $tag = "v0.6.0-windows-preview-$env:GITHUB_RUN_NUMBER"
-          $title = "OrionGuard 0.6.0 Windows Preview $env:GITHUB_RUN_NUMBER"
+          $tag = "v0.7.0-windows-preview-$env:GITHUB_RUN_NUMBER"
+          $title = "OrionGuard 0.7.0 Windows Preview $env:GITHUB_RUN_NUMBER"
           $notes = @"
-          OrionGuard 0.6.0 para Windows x64.
-          Instaladores MSI y NSIS (EXE).
-          La bóveda sigue siendo local y cifrada. Los datos guardados por la versión de Windows residen en el perfil de WebView2 de ese equipo; no se sincronizan automáticamente con Android.
-          Windows Hello y el proveedor de passkeys de Windows aún requieren integración nativa y no están habilitados en esta compilación.
+          OrionGuard 0.7.0 para Windows x64.
+          Incluye instaladores MSI y NSIS (EXE).
+          La interfaz y el código criptográfico se empaquetan con la aplicación; las operaciones de bóveda son locales y funcionan sin Internet.
+          Las copias cifradas se pueden transferir manualmente a Android sin nube. La sincronización automática Android-Windows por LAN o servidor todavía no está incluida.
+          Windows Hello y el proveedor de Passkeys aún requieren integración nativa y no están habilitados en esta compilación.
           El instalador no está firmado con un certificado comercial de editor.
           "@
           gh release create $tag --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease $files.FullName
