@@ -1,6 +1,6 @@
 # TANSORO
 
-**Gestor privado de contraseñas · Android nativo + web offline · Versión 0.4.0**
+**Gestor privado de contraseñas · Android nativo + web offline · Versión 0.5.0**
 
 TANSORO es una bóveda local para credenciales, notas, tarjetas e identidades. Los datos se cifran en este dispositivo. No requiere cuenta, servidor, sincronización en nube, telemetría ni publicidad.
 
@@ -17,12 +17,13 @@ TANSORO es una bóveda local para credenciales, notas, tarjetas e identidades. L
 - Contraseña maestra sin límites artificiales de longitud; únicamente se exige que no esté vacía.
 - PWA offline e instalador Android generado por GitHub Actions.
 
-## TANSORO 0.4.0
-- Rediseño visual premium minimalista: grafito, verde esmeralda, jerarquía tipográfica y superficies refinadas.
+## TANSORO 0.5.0
+- Nueva interfaz de tonos marfil, verde bosque y matices cobre, con contraste suave, tipografía editorial y controles de lectura cómoda.
+- Navegación y ajustes reorganizados para reducir ruido visual; paneles más planos y jerarquía consistente en móvil y escritorio.
 - Nueva identidad visual e iconos PWA y nativos para Android.
 - Nueva marca en pantalla, ajustes, desbloqueo biométrico y exportaciones.
 - Nueva extensión de copia `.tansoro`; la restauración sigue admitiendo archivos `.neriva` y `.vaultis` anteriores.
-- El identificador Android `com.vaultis.app`, el formato criptográfico histórico y los identificadores internos de almacenamiento/biometría se conservan para proteger compatibilidad con instalaciones y bóvedas existentes.
+- El identificador Android `com.vaultis.app`, el formato criptográfico histórico y los identificadores internos de almacenamiento/biometría se conservan para proteger compatibilidad con instalaciones y bóvedas existentes. No se modificaron algoritmos criptográficos, datos ni flujo biométrico.
 - Navegación, biometría, modo offline y lógica criptográfica se mantienen.
 
 ## Instalador Android

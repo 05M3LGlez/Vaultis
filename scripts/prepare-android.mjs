@@ -56,7 +56,7 @@ if (!Number.isSafeInteger(runNumber) || runNumber < 1) throw new Error("GITHUB_R
 if (!/\bversionCode\s+\d+/.test(gradle)) throw new Error("No se encontró versionCode en app/build.gradle.");
 gradle = gradle.replace(/\bversionCode\s+\d+/, "versionCode " + runNumber);
 if (!/\bversionName\s+["'][^"']+["']/.test(gradle)) throw new Error("No se encontró versionName en app/build.gradle.");
-gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.4.0-preview.' + runNumber + '"');
+gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.5.0-preview.' + runNumber + '"');
 await writeFile(gradlePath, gradle);
 
 await mkdir(dirname(activityPath), { recursive: true });
@@ -93,4 +93,4 @@ await writeFile(join(res, "mipmap-anydpi-v26/ic_launcher_round.xml"), adaptive);
 const legacy = '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#0B1417" android:pathData="M0,0h108v108h-108z"/><path android:fillColor="#112C26" android:strokeColor="#287F61" android:strokeWidth="2" android:pathData="M54,8 L88,25 L88,51 C88,73 75,90 54,101 C33,90 20,73 20,51 L20,25 Z"/><path android:fillColor="#00000000" android:strokeColor="#6EE7B7" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,34 L74,34 M54,34 L54,45"/><path android:fillColor="#071712" android:strokeColor="#A5F4D7" android:strokeWidth="2" android:pathData="M54,43 C48,43 44,47 44,53 C44,57 46,60 50,62 L47,75 L61,75 L58,62 C62,60 64,57 64,53 C64,47 60,43 54,43 Z"/></vector>';
 await writeFile(join(res, "mipmap-anydpi/ic_launcher.xml"), legacy);
 await writeFile(join(res, "mipmap-anydpi/ic_launcher_round.xml"), legacy);
-console.log("TANSORO launcher icon generated; INTERNET removed, backup disabled, FLAG_SECURE enabled, SDK 36.");
+console.log("TANSORO launcher icon generated; INTERFACE 0.5.0; INTERNET removed, backup disabled, FLAG_SECURE enabled, SDK 36.");

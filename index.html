@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1417">
+  <meta name="theme-color" content="#f3f2ec">
   <meta name="description" content="TANSORO — gestor de contraseñas privado, cifrado y offline.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; worker-src 'self' blob:">
   <title>TANSORO · Bóveda privada</title>
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
-  <div class="glow glow-one"></div><div class="glow glow-two"></div>
+  
   <main class="app">
     <section id="gate" class="gate">
       <div class="brand brand-center"><span class="brand-symbol"><img src="./tansoro-symbol.svg" alt=""></span><div><strong>TANSORO</strong><small>PRIVATE DIGITAL VAULT</small></div></div>
@@ -24,8 +24,8 @@
           <label for="master-password">Contraseña maestra</label>
           <div class="password-field"><input id="master-password" type="password" autocomplete="new-password" required placeholder="Introduce tu contraseña maestra"><button type="button" class="reveal" data-reveal="master-password" aria-label="Mostrar contraseña">◉</button></div>
           <div id="confirm-field"><label for="confirm-password">Confirmar contraseña</label><input id="confirm-password" type="password" autocomplete="new-password" placeholder="Repite la contraseña"></div>
-          <p class="hint" id="gate-hint">Elige una frase larga y única. TANSORO no puede recuperar una contraseña maestra olvidada.</p>
-          <button class="btn btn-primary full" id="gate-submit" type="submit">Crear bóveda ↗</button>
+          <p class="hint" id="gate-hint">Usa una frase larga y única. Tu contraseña maestra no se guarda ni se puede recuperar.</p>
+          <button class="btn btn-primary full" id="gate-submit" type="submit">Crear bóveda</button>
           <button id="biometric-unlock" class="btn btn-secondary full biometric-unlock hidden" type="button">◉ Desbloquear con huella</button>
         </form>
         <div id="gate-error" class="error" role="alert"></div>
@@ -39,14 +39,14 @@
         <div class="brand"><span class="brand-symbol"><img src="./tansoro-symbol.svg" alt=""></span><div><strong>TANSORO</strong><small>PRIVATE VAULT</small></div></div>
         <div class="vault-indicator"><i></i><span>BÓVEDA DESBLOQUEADA</span></div>
         <nav class="side-nav" aria-label="Navegación">
-          <button class="nav-item active" data-view="all"><span>⌂</span>Inicio<b id="nav-total">0</b></button>
-          <button class="nav-item" data-view="favorites"><span>☆</span>Favoritos</button>
-          <button class="nav-item" data-view="security"><span>◇</span>Seguridad</button>
-          <button class="nav-item" data-view="settings"><span>⚙</span>Ajustes</button>
+          <button class="nav-item active" data-view="all"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a.8.8 0 0 1-.8.8h-5.4v-6h-4.6v6H4.3a.8.8 0 0 1-.8-.8z"/></svg></span>Inicio<b id="nav-total">0</b></button>
+          <button class="nav-item" data-view="favorites"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg></span>Favoritos</button>
+          <button class="nav-item" data-view="security"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 6v5.3c0 5-3.3 8.7-8 10.9-4.7-2.2-8-5.9-8-10.9V6z"/><path d="m8.4 12.2 2.3 2.3 4.9-5"/></svg></span>Seguridad</button>
+          <button class="nav-item" data-view="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Z"/><path d="m19.3 13.5 1.1.8-1.3 2.3-1.3-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-2.7l-.3-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.5-1.3-2.3 1.1-.8a7.1 7.1 0 0 1 0-1.9l-1.1-.8 1.3-2.3 1.3.5a7.8 7.8 0 0 1 1.6-.9l.3-1.4h2.7l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.5 1.3 2.3-1.1.8a7.1 7.1 0 0 1 0 1.9Z"/></svg></span>Ajustes</button>
         </nav>
         <div class="side-bottom">
           <div class="local-card"><span>⌁</span><div><strong>Solo en este dispositivo</strong><small>Contenido cifrado localmente.</small></div></div>
-          <button class="nav-item lock-item" id="lock-button"><span>◈</span>Bloquear bóveda</button>
+          <button class="nav-item lock-item" id="lock-button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span>Bloquear bóveda</button>
         </div>
       </aside>
 
@@ -54,13 +54,13 @@
         <header class="topbar">
           <div class="mobile-brand"><span class="brand-symbol"><img src="./tansoro-symbol.svg" alt=""></span><strong>TANSORO</strong></div>
           <div class="crumb"><span>ESPACIO PRIVADO</span><b>/</b><strong id="crumb-title">Inicio</strong></div>
-          <div class="top-actions"><span class="offline-label"><i></i> OFFLINE</span><button class="btn btn-primary btn-small" id="add-entry">＋ <span>Nueva entrada</span></button><button id="mobile-lock" class="mobile-lock" aria-label="Bloquear bóveda">◈</button></div>
+          <div class="top-actions"><span class="offline-label"><i></i> SOLO LOCAL</span><button class="btn btn-primary btn-small" id="add-entry">＋ <span>Nueva entrada</span></button><button id="mobile-lock" class="mobile-lock" aria-label="Bloquear bóveda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></button></div>
         </header>
 
         <section id="entries-view" class="view">
           <div class="page-heading">
-            <div><div class="eyebrow">TU ESPACIO SEGURO</div><h2 id="page-title">Inicio</h2><p class="muted" id="page-description">Tus credenciales, organizadas y protegidas.</p></div>
-            <div class="count-block"><strong id="entry-count">0</strong><span>ELEMENTOS<br>PROTEGIDOS</span></div>
+            <div><div class="eyebrow">TU ESPACIO SEGURO</div><h2 id="page-title">Inicio</h2><p class="muted" id="page-description">Accesos y datos importantes, organizados en un solo lugar.</p></div>
+            <div class="count-block"><strong id="entry-count">0</strong><span>REGISTROS<br>CIFRADOS</span></div>
           </div>
           <div class="toolbar">
             <div class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar nombre, usuario o sitio…" aria-label="Buscar entradas"><kbd>Ctrl K</kbd></div>
@@ -68,7 +68,7 @@
             <select id="sort" aria-label="Ordenar"><option value="updated">Últimos modificados</option><option value="name">Nombre A–Z</option><option value="created">Más recientes</option></select>
           </div>
           <div id="entries" class="entries-grid"></div>
-          <div id="empty" class="empty hidden"><span>◇</span><h3 id="empty-title">Tu bóveda está lista</h3><p id="empty-copy">Añade tu primera credencial para empezar.</p><button id="empty-add" class="btn btn-primary">＋ Crear entrada</button></div>
+          <div id="empty" class="empty hidden"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 6v5.3c0 5-3.3 8.7-8 10.9-4.7-2.2-8-5.9-8-10.9V6z"/><path d="m8.4 12.2 2.3 2.3 4.9-5"/></svg></span><h3 id="empty-title">Tu bóveda está lista</h3><p id="empty-copy">Añade tu primera credencial para empezar.</p><button id="empty-add" class="btn btn-primary">＋ Crear entrada</button></div>
         </section>
 
         <section id="generator-view" class="view hidden">
@@ -96,20 +96,29 @@
 
         <section id="settings-view" class="view settings-view hidden">
           <div class="eyebrow">PREFERENCIAS</div><h2>Ajustes</h2><p class="muted">Configuración local y control de acceso.</p>
-          <div class="settings-card biometric-settings"><div><strong>Desbloqueo con huella</strong><p id="biometric-status">Comprobando disponibilidad biométrica…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar huella</button></div>
-          <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Preferencia local que se conserva entre sesiones.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
-          <div class="settings-card"><div><strong>Exportar copia cifrada</strong><p>Guarda un archivo protegido para recuperación.</p></div><button id="export-backup" class="btn btn-secondary">Exportar</button></div>
-          <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Comprueba el archivo antes de sustituir la bóveda.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar</button><input id="restore-file-settings" class="sr-only" type="file" accept=".tansoro,.neriva,.vaultis,application/json"></div>
-          <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Reenvuelve la clave de la bóveda sin volver a cifrar todas las entradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar</button></div>
-          <div class="settings-card danger"><div><strong>Eliminar bóveda local</strong><p>Elimina permanentemente los datos guardados en este dispositivo.</p></div><button id="delete-vault" class="btn btn-danger">Eliminar</button></div>
-          <p class="settings-foot">TANSORO 0.4.0 · Argon2id · AES-256-GCM · Sin permisos de red en Android</p>
+          <section class="settings-group" aria-labelledby="settings-access">
+            <div class="settings-group-heading"><span>01</span><h3 id="settings-access">Acceso y protección</h3></div>
+            <div class="settings-card biometric-settings"><div><strong>Desbloqueo con huella</strong><p id="biometric-status">Comprobando disponibilidad biométrica…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar huella</button></div>
+            <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Bloquea la bóveda después de un periodo sin actividad.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
+            <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Actualiza la protección de la bóveda sin volver a cifrar todas las entradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar</button></div>
+          </section>
+          <section class="settings-group" aria-labelledby="settings-backups">
+            <div class="settings-group-heading"><span>02</span><h3 id="settings-backups">Copias y recuperación</h3></div>
+            <div class="settings-card"><div><strong>Exportar copia cifrada</strong><p>Guarda un archivo protegido para conservar tus datos.</p></div><button id="export-backup" class="btn btn-secondary">Exportar</button></div>
+            <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Verifica el archivo antes de sustituir la bóveda actual.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar</button><input id="restore-file-settings" class="sr-only" type="file" accept=".tansoro,.neriva,.vaultis,application/json"></div>
+          </section>
+          <section class="settings-group settings-group-danger" aria-labelledby="settings-danger">
+            <div class="settings-group-heading"><span>03</span><h3 id="settings-danger">Zona de riesgo</h3></div>
+            <div class="settings-card danger"><div><strong>Eliminar bóveda local</strong><p>Elimina de forma permanente los datos guardados en este dispositivo.</p></div><button id="delete-vault" class="btn btn-danger">Eliminar</button></div>
+          </section>
+          <p class="settings-foot">TANSORO 0.5.0 · Argon2id · AES-256-GCM · Sin conexión de red</p>
         </section>
       </section>
       <nav class="mobile-nav" aria-label="Navegación móvil">
-        <button data-mobile-view="all" class="active"><span>⌂</span>Inicio</button>
-        <button data-mobile-view="favorites"><span>☆</span>Favoritos</button>
-        <button data-mobile-view="security"><span>◇</span>Seguridad</button>
-        <button data-mobile-view="settings"><span>⚙</span>Ajustes</button>
+        <button data-mobile-view="all" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a.8.8 0 0 1-.8.8h-5.4v-6h-4.6v6H4.3a.8.8 0 0 1-.8-.8z"/></svg></span>Inicio</button>
+        <button data-mobile-view="favorites"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg></span>Favoritos</button>
+        <button data-mobile-view="security"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 6v5.3c0 5-3.3 8.7-8 10.9-4.7-2.2-8-5.9-8-10.9V6z"/><path d="m8.4 12.2 2.3 2.3 4.9-5"/></svg></span>Seguridad</button>
+        <button data-mobile-view="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Z"/><path d="m19.3 13.5 1.1.8-1.3 2.3-1.3-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-2.7l-.3-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.5-1.3-2.3 1.1-.8a7.1 7.1 0 0 1 0-1.9l-1.1-.8 1.3-2.3 1.3.5a7.8 7.8 0 0 1 1.6-.9l.3-1.4h2.7l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.5 1.3 2.3-1.1.8a7.1 7.1 0 0 1 0 1.9Z"/></svg></span>Ajustes</button>
       </nav>
     </section>
   </main>

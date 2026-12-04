@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.5.0 — 4 de diciembre de 2026
+- Nueva paleta cálida: marfil, verde bosque y acentos cobre discretos.
+- Rediseño completo y unificado de la hoja de estilos; se eliminan capas duplicadas de estilos de versiones anteriores.
+- Mejoras de legibilidad, jerarquía tipográfica, contraste, espacios, estados de foco y objetivos táctiles.
+- Ajustes reorganizados en grupos de acceso, copias y zona de riesgo.
+- Navegación con iconografía SVG coherente y adaptación más cuidada a móvil.
+- Mismo motor criptográfico, almacenamiento, biometría e identificación Android; sin nuevas dependencias ni servicios externos.
+
+
 ## 0.4.0 — 4 de diciembre de 2026
 - Rebranding de la aplicación: VAULTIS pasa a llamarse TANSORO.
 - Nuevo icono vectorial de la app y recurso adaptativo para Android.

@@ -105,7 +105,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat > release/RELEASE_NOTES.md <<'NOTES'
-          Installable native Android preview for TANSORO 0.4.0.
+          Installable native Android preview for TANSORO 0.5.0.
 
           - Display name: TANSORO
           - Package: com.vaultis.app (preserved for local-data compatibility)
@@ -117,10 +117,10 @@ jobs:
 
           Signing notice: this CI preview uses the runner's debug signing key. It is installable, but the signature is not a stable production identity. Export your encrypted vault before installing a preview signed with another key. Production updates require a private release keystore in GitHub Actions Secrets.
           NOTES
-          gh release create "v0.4.0-android-preview-${GITHUB_RUN_NUMBER}" \
+          gh release create "v0.5.0-android-preview-${GITHUB_RUN_NUMBER}" \
             "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
             release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "TANSORO 0.4.0 Android Preview ${GITHUB_RUN_NUMBER}" \
+            --title "TANSORO 0.5.0 Android Preview ${GITHUB_RUN_NUMBER}" \
             --notes-file release/RELEASE_NOTES.md \
             --prerelease
