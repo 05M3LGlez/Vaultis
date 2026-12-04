@@ -1,6 +1,6 @@
 # OrionGuard
 
-**Gestor privado de credenciales · Android + Windows · Versión 0.7.0 · Offline-first**
+**Gestor privado de credenciales · Android + Windows · Versión 0.8.0 · Offline-first**
 
 OrionGuard es una bóveda local cifrada. Las funciones que operan sobre la bóveda están diseñadas para ejecutarse sin Internet, sin cuenta, sin telemetría y sin publicidad. La conexión no es necesaria para crear, desbloquear, consultar o modificar los datos locales.
 
@@ -13,9 +13,9 @@ OrionGuard es una bóveda local cifrada. Las funciones que operan sobre la bóve
 - Generador criptográfico de contraseñas.
 - Análisis local de contraseñas cortas y reutilizadas; el análisis no consulta servicios de filtraciones externas.
 - Bloqueo manual y por inactividad.
-- Desbloqueo biométrico nativo Android con la biometría fuerte admitida por el dispositivo; contraseña maestra como alternativa.
+- Desbloqueo biométrico Android con Clase 3 (fuerte, vinculada a Android Keystore) y modo ampliado Clase 2 para equipos compatibles; contraseña maestra como alternativa.
 - Exportación y restauración de copias cifradas compatibles con extensiones `.tansoro`, `.neriva` y `.vaultis`.
-- Interfaz Carbon Weave / Forest Green, tema oscuro predeterminado y tema claro opcional.
+- Interfaz premium con fondo de fibra de carbono, cinco temas (Carbon, Obsidiana, Medianoche, Bosque y Porcelana), acentos configurables, modo compacto y reducción de movimiento.
 
 ## Requisito OFFLINE-FIRST
 
@@ -29,14 +29,14 @@ Los instaladores Tauri empaquetan la interfaz y las dependencias con la aplicaci
 En la primera instalación o actualización, el navegador debe descargar la aplicación desde un origen HTTPS. Durante la instalación, el Service Worker precarga todos los archivos construidos por Vite (HTML, JavaScript, CSS, WASM, iconos, fuentes y demás recursos locales). Cuando la instalación y el precache terminan, la aplicación puede abrirse y utilizarse sin conexión.
 
 ### Transferencia entre Android y Windows
-Las copias cifradas pueden exportarse en un dispositivo y transferirse físicamente (USB, tarjeta SD, Bluetooth u otro medio local disponible) para restaurarlas en el otro, sin nube. La sincronización automática por LAN o por servidor remoto **no está incluida en 0.7.0**.
+Las copias cifradas pueden exportarse en un dispositivo y transferirse físicamente (USB, tarjeta SD, Bluetooth u otro medio local disponible) para restaurarlas en el otro, sin nube. La sincronización automática por LAN o por servidor remoto **no está incluida en 0.8.0**.
 
 ## Lo que requiere conexión o integración adicional
 
 - Iniciar sesión en páginas o servicios de terceros sigue dependiendo de la red de esos servicios.
 - Sincronización automática entre dispositivos y sincronización remota no están habilitadas en esta versión.
 - La integración como proveedor Android Autofill/Credential Manager y el proveedor de Passkeys de Windows siguen pendientes.
-- Windows Hello no está conectado todavía a la bóveda. El desbloqueo biométrico nativo disponible en este release es Android y depende del hardware y de la biometría fuerte expuesta por el sistema.
+- Windows Hello no está conectado todavía a la bóveda. El desbloqueo biométrico facial y por otras modalidades descrito aquí corresponde a Android; depende de los sensores y de las clases de autenticación expuestas por el sistema.
 - La restauración desde una copia cifrada requiere la contraseña maestra correcta.
 
 ## Seguridad y recuperación
@@ -45,7 +45,7 @@ La bóveda local no envía contraseñas al servidor. Mantén al menos una copia 
 
 Esta versión es una entrega técnica; no equivale a una auditoría criptográfica independiente ni a una certificación de seguridad.
 
-## Desarrollo y pruebas
+## Ajustes de aplicación\n\nLos ajustes se guardan localmente e incluyen temas, acento, textura de fibra de carbono, densidad, reducción de animación, bloqueo por inactividad y segundo plano, limpieza del portapapeles, confirmación de eliminaciones y nivel biométrico. El modo Clase 2 es una opción de conveniencia menos resistente que Clase 3; Android no expone la Clase 1 como autenticador de aplicaciones.\n\n## Desarrollo y pruebas
 
 Requisitos: Node.js 22.12 o superior, JDK 21 y Android SDK API 36 para Android; Rust estable y herramientas de Windows para instaladores MSI/NSIS.
 
