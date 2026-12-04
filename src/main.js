@@ -450,11 +450,11 @@ function renderSecurity() {
 
 async function exportBackup() {
   if (!state.envelope) return;
-  const blob = new Blob([JSON.stringify(state.envelope)], {type:"application/vnd.vaultis.backup+json"});
+  const blob = new Blob([JSON.stringify(state.envelope)], {type:"application/vnd.neriva.backup+json"});
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "VAULTIS-" + new Date().toISOString().slice(0,10) + ".vaultis";
+  link.download = "NERIVA-" + new Date().toISOString().slice(0,10) + ".neriva";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast("Copia cifrada exportada.");
@@ -477,7 +477,7 @@ $("import-backup").addEventListener("click", () => chooseRestore("settings"));
       state.pendingRestore = JSON.parse(await file.text());
       $("restore-password").value = "";
       $("restore-modal").showModal();
-    } catch { toast("El archivo no es una copia VAULTIS válida."); }
+    } catch { toast("El archivo no es una copia NERIVA válida (también se admiten copias .vaultis anteriores)."); }
   });
 });
 $("restore-form").addEventListener("submit", async event => {
@@ -650,7 +650,7 @@ document.addEventListener("keydown", event => {
 (async function start() {
   $("auto-lock").value = String(state.idleMinutes);
   if (!window.isSecureContext || !crypto?.subtle || !indexedDB) {
-    $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o VAULTIS Android.";
+    $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o NERIVA Android.";
     $("gate-submit").disabled = true;
     return;
   }

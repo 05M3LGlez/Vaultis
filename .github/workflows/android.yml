@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build NERIVA Android APK
 
 on:
   push:
@@ -9,12 +9,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: vaultis-android-${{ github.ref }}
+  group: neriva-android-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   test-and-build:
-    name: Test and package native Android app
+    name: Test and package NERIVA for Android
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -73,28 +73,29 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon clean assembleDebug
 
-      - name: Verify APK, package id, SDK and permissions
+      - name: Verify APK, package id, label, SDK and permissions
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          "$AAPT" dump badging "$APK" | tee /tmp/vaultis-badging.txt
-          grep -q "com.vaultis.app" /tmp/vaultis-badging.txt
-          grep -q "targetSdkVersion:'36'" /tmp/vaultis-badging.txt
+          "$AAPT" dump badging "$APK" | tee /tmp/neriva-badging.txt
+          grep -q "com.vaultis.app" /tmp/neriva-badging.txt
+          grep -q "application-label:'NERIVA'" /tmp/neriva-badging.txt
+          grep -q "targetSdkVersion:'36'" /tmp/neriva-badging.txt
           if "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"; then
             echo "ERROR: APK still requests INTERNET permission."
             exit 1
           fi
           mkdir -p release
-          cp "$APK" "release/VAULTIS-Android-preview-${GITHUB_RUN_NUMBER}.apk"
-          sha256sum "release/VAULTIS-Android-preview-${GITHUB_RUN_NUMBER}.apk" > release/SHA256SUMS.txt
+          cp "$APK" "release/NERIVA-Android-preview-${GITHUB_RUN_NUMBER}.apk"
+          sha256sum "release/NERIVA-Android-preview-${GITHUB_RUN_NUMBER}.apk" > release/SHA256SUMS.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VAULTIS-Android-preview-${{ github.run_number }}
+          name: NERIVA-Android-preview-${{ github.run_number }}
           path: |
-            release/VAULTIS-Android-preview-${{ github.run_number }}.apk
+            release/NERIVA-Android-preview-${{ github.run_number }}.apk
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
@@ -104,20 +105,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat > release/RELEASE_NOTES.md <<'NOTES'
-          Installable native Android preview for VAULTIS.
+          Installable native Android preview for NERIVA 0.4.0.
 
-          - Package: com.vaultis.app
+          - Display name: NERIVA
+          - Package: com.vaultis.app (preserved for local-data compatibility)
           - Min SDK: 24 (Android 7.0)
           - Target SDK: 36
           - Local-only; Android INTERNET permission removed.
           - FLAG_SECURE enabled; Android backup disabled.
+          - Existing .vaultis encrypted backups remain restorable.
 
-          Signing notice: this CI preview uses the runner's debug signing key. It is installable, but the signature is not a stable production identity. Before installing another preview, export your encrypted vault. A future APK signed with a different debug key may require uninstalling the previous build, which removes local app data. Production updates require a private release keystore in GitHub Actions Secrets.
+          Signing notice: this CI preview uses the runner's debug signing key. It is installable, but the signature is not a stable production identity. Export your encrypted vault before installing a preview signed with another key. Production updates require a private release keystore in GitHub Actions Secrets.
           NOTES
-          gh release create "v0.3.0-android-preview-${GITHUB_RUN_NUMBER}" \
-            "release/VAULTIS-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
+          gh release create "v0.4.0-android-preview-${GITHUB_RUN_NUMBER}" \
+            "release/NERIVA-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
             release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "VAULTIS 0.3.0 Android Preview ${GITHUB_RUN_NUMBER}" \
+            --title "NERIVA 0.4.0 Android Preview ${GITHUB_RUN_NUMBER}" \
             --notes-file release/RELEASE_NOTES.md \
             --prerelease

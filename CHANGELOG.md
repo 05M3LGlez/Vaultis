@@ -1,15 +1,20 @@
 # Registro de cambios
 
-## 0.3.0 — 4 de diciembre de 2026
+## 0.4.0 — 4 de diciembre de 2026
+- Rebranding de la aplicación: VAULTIS pasa a llamarse NERIVA.
+- Nuevo icono vectorial de la app y recurso adaptativo para Android.
+- Rediseño visual premium minimalista con grafito y verde esmeralda.
+- Mejora de espaciado, jerarquía, contraste, tarjetas, navegación, foco y controles.
+- Nombre de instalación NERIVA y exportaciones nuevas con extensión `.neriva`.
+- Restauración compatible con copias anteriores `.vaultis`.
+- Identificador Android, formato de bóveda, claves de almacenamiento y credenciales biométricas heredadas conservados.
 
-- Simplificación de la navegación a Inicio, Favoritos, Seguridad y Ajustes.
-- Las categorías se conservan en el filtro de la bóveda.
-- Persistencia local de la preferencia de bloqueo automático.
+## 0.3.0 — 4 de diciembre de 2026
+- Simplificación de navegación a Inicio, Favoritos, Seguridad y Ajustes.
+- Persistencia local del bloqueo automático.
 - Bloqueo inmediato sin esperar la respuesta del portapapeles.
-- Análisis de seguridad limitado a credenciales de tipo Acceso para evitar falsos positivos en tarjetas y notas.
-- Cobertura de pruebas para preferencias y análisis de credenciales.
-- Nueva compilación Android y publicación automática de APK y sumas SHA-256 mediante GitHub Actions.
+- Análisis limitado a credenciales de tipo Acceso para evitar falsos positivos.
+- Pruebas automatizadas para preferencias y análisis de credenciales.
 
 ### Pendiente
-- Autorrelleno Android nativo: se mantiene fuera de esta versión hasta completar la integración segura del servicio Autofill con la bóveda cifrada.
-- Passkeys, TOTP, importación avanzada y recuperación independiente.
+- Autorrelleno Android nativo, passkeys, TOTP, importación avanzada y recuperación independiente.

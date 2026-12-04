@@ -1,11 +1,18 @@
 {
-  "name": "VAULTIS — Bóveda privada",
-  "short_name": "VAULTIS",
+  "name": "NERIVA — Gestor de contraseñas",
+  "short_name": "NERIVA",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101419",
-  "theme_color": "#101419",
-  "description": "Gestor de contraseñas cifrado y offline.",
-  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "background_color": "#0b1417",
+  "theme_color": "#0b1417",
+  "description": "Gestor de contraseñas cifrado, privado y offline.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

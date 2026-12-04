@@ -1,4 +1,4 @@
-const CACHE = "vaultis-shell-v3";
+const CACHE = "vaultis-shell-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
