@@ -69,10 +69,10 @@ jobs:
         run: |
           $files = Get-ChildItem -Path "src-tauri/target/release/bundle" -Recurse -File | Where-Object { $_.Extension -in @(".msi", ".exe") }
           if (-not $files -or $files.Count -lt 2) { throw "No se encontraron los dos instaladores de Windows esperados." }
-          $tag = "v0.7.0-windows-preview-$env:GITHUB_RUN_NUMBER"
-          $title = "OrionGuard 0.7.0 Windows Preview $env:GITHUB_RUN_NUMBER"
+          $tag = "v0.8.0-windows-preview-$env:GITHUB_RUN_NUMBER"
+          $title = "OrionGuard 0.8.0 Windows Preview $env:GITHUB_RUN_NUMBER"
           $notes = @"
-          OrionGuard 0.7.0 para Windows x64.
+          OrionGuard 0.8.0 para Windows x64.
           Incluye instaladores MSI y NSIS (EXE).
           La interfaz y el código criptográfico se empaquetan con la aplicación; las operaciones de bóveda son locales y funcionan sin Internet.
           Las copias cifradas se pueden transferir manualmente a Android sin nube. La sincronización automática Android-Windows por LAN o servidor todavía no está incluida.
