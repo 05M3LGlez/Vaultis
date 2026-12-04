@@ -72,7 +72,7 @@ export async function enableBiometricUnlock(masterPassword, level = "strong") {
 
   if (level === "extended") {
     if (!status.extendedAvailable || !status.deviceIsSecure) {
-      throw new Error("El dispositivo no ofrece reconocimiento facial débil compatible con un bloqueo de pantalla seguro.");
+      throw new Error("El dispositivo no ofrece biometría de Clase 2 compatible con un bloqueo de pantalla seguro.");
     }
 
     await NativeBiometric.verifyIdentity({
