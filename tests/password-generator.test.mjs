@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { webcrypto } from "node:crypto";
-globalThis.crypto = webcrypto;
-const { generatePassword } = await import("../src/password-generator.js");
+import { generatePassword } from "../src/password-generator.js";
 
 test("generates requested length and all selected groups", () => {
   const value = generatePassword(40, { upper: true, lower: true, numbers: true, symbols: true });
