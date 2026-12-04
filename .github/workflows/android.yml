@@ -114,10 +114,10 @@ jobs:
 
           Signing notice: this CI preview uses the runner's debug signing key. It is installable, but the signature is not a stable production identity. Before installing another preview, export your encrypted vault. A future APK signed with a different debug key may require uninstalling the previous build, which removes local app data. Production updates require a private release keystore in GitHub Actions Secrets.
           NOTES
-          gh release create "android-preview-${GITHUB_RUN_NUMBER}" \
+          gh release create "v0.2.0-android-preview-${GITHUB_RUN_NUMBER}" \
             "release/VAULTIS-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
             release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "VAULTIS Android Preview ${GITHUB_RUN_NUMBER}" \
+            --title "VAULTIS 0.2.0 Android Preview ${GITHUB_RUN_NUMBER}" \
             --notes-file release/RELEASE_NOTES.md \
             --prerelease
