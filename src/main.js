@@ -2,12 +2,13 @@ import { Capacitor } from "@capacitor/core";
 import { createVault, unlockVault, encryptSnapshot, changeMasterPassword } from "./crypto.js";
 import { getEnvelope, setEnvelope, removeVault, requestPersistentStorage } from "./store.js";
 import { generatePassword } from "./password-generator.js";
+import { getBiometricStatus, enableBiometricUnlock, readBiometricMasterPassword, disableBiometricUnlock } from "./biometric.js";
 
 const $ = id => document.getElementById(id);
 const state = {
   dataKey: null, envelope: null, entries: [], selectedId: null, view: "all", category: "",
   idleMinutes: 5, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
-  pendingRestore: null, restoreTarget: "gate"
+  pendingRestore: null, restoreTarget: "gate", biometricAvailable: false, biometricEnabled: false
 };
 let toastTimer = 0;
 
@@ -29,7 +30,7 @@ function categoryIcon(category) {
   return ({login:"⌘",card:"▤","secure-note":"▧",identity:"◉"})[category] || "◇";
 }
 function clearPasswordFields() {
-  ["master-password","confirm-password","restore-password","old-master","new-master","new-master-confirm"].forEach(id => {
+  ["master-password","confirm-password","restore-password","old-master","new-master","new-master-confirm","biometric-master"].forEach(id => {
     if ($(id)) $(id).value = "";
   });
 }
@@ -40,7 +41,7 @@ function setGateMode(hasVault) {
     ? "Introduce tu contraseña maestra para descifrar la bóveda local."
     : "Crea tu bóveda privada. El contenido permanece cifrado en este dispositivo.";
   $("confirm-field").classList.toggle("hidden", hasVault);
-  $("master-password").minLength = hasVault ? 1 : 12;
+  $("master-password").minLength = 1;
   $("master-password").autocomplete = hasVault ? "current-password" : "new-password";
   $("gate-submit").textContent = hasVault ? "Desbloquear bóveda ↗" : "Crear bóveda ↗";
   $("gate-hint").textContent = hasVault
@@ -48,6 +49,7 @@ function setGateMode(hasVault) {
     : "Usa una frase larga y exclusiva. No reutilices contraseñas de otros servicios.";
   clearError("gate-error");
   clearPasswordFields();
+  void refreshBiometricControls(hasVault);
 }
 function resetSession() {
   state.dataKey = null;
@@ -57,6 +59,15 @@ function resetSession() {
   state.pendingRestore = null;
   clearTimeout(state.clipboardTimer);
   state.clipboardValue = "";
+  ["entry-modal","detail-modal","restore-modal","password-modal","biometric-modal"].forEach(id => {
+    const dialog = $(id);
+    if (dialog?.open) dialog.close();
+  });
+  if ($("detail-fields")) $("detail-fields").replaceChildren();
+  if ($("detail-title")) $("detail-title").textContent = "";
+  if ($("entries")) $("entries").replaceChildren();
+  if ($("entry-secret")) $("entry-secret").value = "";
+  if ($("entry-notes")) $("entry-notes").value = "";
 }
 function showGate(hasVault = true) {
   resetSession();
@@ -64,12 +75,55 @@ function showGate(hasVault = true) {
   $("gate").classList.remove("hidden");
   setGateMode(hasVault);
 }
+async function refreshBiometricControls(hasVault = true) {
+  const status = await getBiometricStatus();
+  state.biometricAvailable = status.available;
+  state.biometricEnabled = status.enabled;
+  const gateButton = $("biometric-unlock");
+  if (gateButton) gateButton.classList.toggle("hidden", !(hasVault && status.available && status.enabled && !state.dataKey));
+  const statusNode = $("biometric-status");
+  const toggle = $("biometric-toggle");
+  if (statusNode && toggle) {
+    statusNode.textContent = status.enabled
+      ? (status.available ? "Activado. La credencial está protegida por la biometría del sistema." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
+      : (status.available ? "Disponible en este dispositivo. Se pedirá la contraseña maestra para activarlo." : (status.native ? "No hay huella fuerte disponible para aplicaciones." : "Disponible únicamente en la aplicación Android nativa."));
+    toggle.textContent = status.enabled ? "Desactivar huella" : "Activar huella";
+    toggle.disabled = !status.enabled && !status.available;
+  }
+}
+async function unlockWithBiometric() {
+  const button = $("biometric-unlock");
+  if (button.disabled) return;
+  button.disabled = true;
+  let masterPassword = "";
+  try {
+    masterPassword = await readBiometricMasterPassword();
+    const envelope = await getEnvelope();
+    if (!envelope) throw new Error("No existe una bóveda local.");
+    const result = await unlockVault(masterPassword, envelope);
+    state.dataKey = result.dataKey;
+    state.envelope = envelope;
+    state.entries = result.payload.entries;
+    await showWorkspace();
+    toast("Bóveda desbloqueada con huella.");
+  } catch {
+    $("gate-error").textContent = "No se pudo desbloquear con huella. Introduce tu contraseña maestra.";
+  } finally {
+    masterPassword = "";
+    clearPasswordFields();
+    button.disabled = false;
+    await refreshBiometricControls(true);
+  }
+}
+$("biometric-unlock").addEventListener("click", unlockWithBiometric);
+
 async function showWorkspace() {
   $("gate").classList.add("hidden");
   $("workspace").classList.remove("hidden");
   await requestPersistentStorage();
   showView("all");
   resetActivity();
+  await refreshBiometricControls();
 }
 async function persist() {
   if (!state.dataKey || !state.envelope) throw new Error("La bóveda está bloqueada.");
@@ -89,7 +143,7 @@ $("gate-form").addEventListener("submit", async event => {
   $("gate-submit").textContent = create ? "Creando bóveda…" : "Descifrando bóveda…";
   try {
     if (create) {
-      if (password.length < 12) throw new Error("La contraseña debe tener al menos 12 caracteres.");
+      if (!password.length) throw new Error("La contraseña maestra no puede estar vacía.");
       if (password !== $("confirm-password").value) throw new Error("Las contraseñas no coinciden.");
       const result = await createVault(password, {schema:1,entries:[],updatedAt:new Date().toISOString()});
       state.dataKey = result.dataKey;
