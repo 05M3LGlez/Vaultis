@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1417">
-  <meta name="description" content="NERIVA — gestor de contraseñas privado, cifrado y offline.">
+  <meta name="description" content="TANSORO — gestor de contraseñas privado, cifrado y offline.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; worker-src 'self' blob:">
-  <title>NERIVA · Bóveda privada</title>
+  <title>TANSORO · Bóveda privada</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./src/styles.css">
@@ -15,7 +15,7 @@
   <div class="glow glow-one"></div><div class="glow glow-two"></div>
   <main class="app">
     <section id="gate" class="gate">
-      <div class="brand brand-center"><span class="brand-symbol"><img src="./neriva-symbol.svg" alt=""></span><div><strong>NERIVA</strong><small>PRIVATE DIGITAL VAULT</small></div></div>
+      <div class="brand brand-center"><span class="brand-symbol"><img src="./tansoro-symbol.svg" alt=""></span><div><strong>TANSORO</strong><small>PRIVATE DIGITAL VAULT</small></div></div>
       <div class="gate-card">
         <div class="eyebrow" id="gate-eyebrow">BÓVEDA LOCAL CIFRADA</div>
         <h1 id="gate-title">Tu privacidad,<br><span>bajo tu control.</span></h1>
@@ -24,19 +24,19 @@
           <label for="master-password">Contraseña maestra</label>
           <div class="password-field"><input id="master-password" type="password" autocomplete="new-password" required placeholder="Introduce tu contraseña maestra"><button type="button" class="reveal" data-reveal="master-password" aria-label="Mostrar contraseña">◉</button></div>
           <div id="confirm-field"><label for="confirm-password">Confirmar contraseña</label><input id="confirm-password" type="password" autocomplete="new-password" placeholder="Repite la contraseña"></div>
-          <p class="hint" id="gate-hint">Elige una frase larga y única. NERIVA no puede recuperar una contraseña maestra olvidada.</p>
+          <p class="hint" id="gate-hint">Elige una frase larga y única. TANSORO no puede recuperar una contraseña maestra olvidada.</p>
           <button class="btn btn-primary full" id="gate-submit" type="submit">Crear bóveda ↗</button>
           <button id="biometric-unlock" class="btn btn-secondary full biometric-unlock hidden" type="button">◉ Desbloquear con huella</button>
         </form>
         <div id="gate-error" class="error" role="alert"></div>
-        <div class="gate-restore"><span>¿Tienes una copia cifrada?</span><button id="restore-at-gate" type="button">Restaurar bóveda</button><input id="restore-file-gate" class="sr-only" type="file" accept=".neriva,.vaultis,application/json"></div>
+        <div class="gate-restore"><span>¿Tienes una copia cifrada?</span><button id="restore-at-gate" type="button">Restaurar bóveda</button><input id="restore-file-gate" class="sr-only" type="file" accept=".tansoro,.neriva,.vaultis,application/json"></div>
       </div>
       <div class="gate-foot"><i></i> SIN CUENTA · SIN SERVIDOR · SIN TELEMETRÍA</div>
     </section>
 
     <section id="workspace" class="workspace hidden">
       <aside class="sidebar">
-        <div class="brand"><span class="brand-symbol"><img src="./neriva-symbol.svg" alt=""></span><div><strong>NERIVA</strong><small>PRIVATE VAULT</small></div></div>
+        <div class="brand"><span class="brand-symbol"><img src="./tansoro-symbol.svg" alt=""></span><div><strong>TANSORO</strong><small>PRIVATE VAULT</small></div></div>
         <div class="vault-indicator"><i></i><span>BÓVEDA DESBLOQUEADA</span></div>
         <nav class="side-nav" aria-label="Navegación">
           <button class="nav-item active" data-view="all"><span>⌂</span>Inicio<b id="nav-total">0</b></button>
@@ -52,7 +52,7 @@
 
       <section class="main">
         <header class="topbar">
-          <div class="mobile-brand"><span class="brand-symbol"><img src="./neriva-symbol.svg" alt=""></span><strong>NERIVA</strong></div>
+          <div class="mobile-brand"><span class="brand-symbol"><img src="./tansoro-symbol.svg" alt=""></span><strong>TANSORO</strong></div>
           <div class="crumb"><span>ESPACIO PRIVADO</span><b>/</b><strong id="crumb-title">Inicio</strong></div>
           <div class="top-actions"><span class="offline-label"><i></i> OFFLINE</span><button class="btn btn-primary btn-small" id="add-entry">＋ <span>Nueva entrada</span></button><button id="mobile-lock" class="mobile-lock" aria-label="Bloquear bóveda">◈</button></div>
         </header>
@@ -99,10 +99,10 @@
           <div class="settings-card biometric-settings"><div><strong>Desbloqueo con huella</strong><p id="biometric-status">Comprobando disponibilidad biométrica…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar huella</button></div>
           <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Preferencia local que se conserva entre sesiones.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
           <div class="settings-card"><div><strong>Exportar copia cifrada</strong><p>Guarda un archivo protegido para recuperación.</p></div><button id="export-backup" class="btn btn-secondary">Exportar</button></div>
-          <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Comprueba el archivo antes de sustituir la bóveda.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar</button><input id="restore-file-settings" class="sr-only" type="file" accept=".neriva,.vaultis,application/json"></div>
+          <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Comprueba el archivo antes de sustituir la bóveda.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar</button><input id="restore-file-settings" class="sr-only" type="file" accept=".tansoro,.neriva,.vaultis,application/json"></div>
           <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Reenvuelve la clave de la bóveda sin volver a cifrar todas las entradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar</button></div>
           <div class="settings-card danger"><div><strong>Eliminar bóveda local</strong><p>Elimina permanentemente los datos guardados en este dispositivo.</p></div><button id="delete-vault" class="btn btn-danger">Eliminar</button></div>
-          <p class="settings-foot">NERIVA 0.4.0 · Argon2id · AES-256-GCM · Sin permisos de red en Android</p>
+          <p class="settings-foot">TANSORO 0.4.0 · Argon2id · AES-256-GCM · Sin permisos de red en Android</p>
         </section>
       </section>
       <nav class="mobile-nav" aria-label="Navegación móvil">
@@ -147,7 +147,7 @@
   <dialog id="biometric-modal" class="modal">
     <form id="biometric-form">
       <div class="modal-head"><div><div class="eyebrow">ALMACÉN SEGURO DEL DISPOSITIVO</div><h3>Activar desbloqueo con huella</h3></div><button type="button" class="x-close" data-close="biometric-modal" aria-label="Cerrar">×</button></div>
-      <p class="muted">Confirma tu contraseña maestra. NERIVA guardará la credencial en el almacén seguro protegido por Android, no en el navegador. Si cambias las huellas registradas, tendrás que volver a activarlo.</p>
+      <p class="muted">Confirma tu contraseña maestra. TANSORO guardará la credencial en el almacén seguro protegido por Android, no en el navegador. Si cambias las huellas registradas, tendrás que volver a activarlo.</p>
       <label for="biometric-master">Contraseña maestra actual</label><input id="biometric-master" type="password" autocomplete="current-password" required>
       <div id="biometric-error" class="error" role="alert"></div>
       <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close="biometric-modal">Cancelar</button><button type="submit" class="btn btn-primary">Verificar y activar</button></div>

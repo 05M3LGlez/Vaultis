@@ -1,12 +1,12 @@
 # Registro de cambios
 
 ## 0.4.0 — 4 de diciembre de 2026
-- Rebranding de la aplicación: VAULTIS pasa a llamarse NERIVA.
+- Rebranding de la aplicación: VAULTIS pasa a llamarse TANSORO.
 - Nuevo icono vectorial de la app y recurso adaptativo para Android.
 - Rediseño visual premium minimalista con grafito y verde esmeralda.
 - Mejora de espaciado, jerarquía, contraste, tarjetas, navegación, foco y controles.
-- Nombre de instalación NERIVA y exportaciones nuevas con extensión `.neriva`.
-- Restauración compatible con copias anteriores `.vaultis`.
+- Nombre de instalación TANSORO y exportaciones nuevas con extensión `.tansoro`.
+- Restauración compatible con copias anteriores `.neriva` y `.vaultis`.
 - Identificador Android, formato de bóveda, claves de almacenamiento y credenciales biométricas heredadas conservados.
 
 ## 0.3.0 — 4 de diciembre de 2026

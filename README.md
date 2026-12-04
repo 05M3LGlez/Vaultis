@@ -1,8 +1,8 @@
-# NERIVA
+# TANSORO
 
 **Gestor privado de contraseñas · Android nativo + web offline · Versión 0.4.0**
 
-NERIVA es una bóveda local para credenciales, notas, tarjetas e identidades. Los datos se cifran en este dispositivo. No requiere cuenta, servidor, sincronización en nube, telemetría ni publicidad.
+TANSORO es una bóveda local para credenciales, notas, tarjetas e identidades. Los datos se cifran en este dispositivo. No requiere cuenta, servidor, sincronización en nube, telemetría ni publicidad.
 
 ## Incluye
 - Alta, edición, búsqueda, categorías y favoritos.
@@ -17,11 +17,11 @@ NERIVA es una bóveda local para credenciales, notas, tarjetas e identidades. Lo
 - Contraseña maestra sin límites artificiales de longitud; únicamente se exige que no esté vacía.
 - PWA offline e instalador Android generado por GitHub Actions.
 
-## NERIVA 0.4.0
+## TANSORO 0.4.0
 - Rediseño visual premium minimalista: grafito, verde esmeralda, jerarquía tipográfica y superficies refinadas.
 - Nueva identidad visual e iconos PWA y nativos para Android.
 - Nueva marca en pantalla, ajustes, desbloqueo biométrico y exportaciones.
-- Nueva extensión de copia `.neriva`; la restauración sigue admitiendo archivos `.vaultis` anteriores.
+- Nueva extensión de copia `.tansoro`; la restauración sigue admitiendo archivos `.neriva` y `.vaultis` anteriores.
 - El identificador Android `com.vaultis.app`, el formato criptográfico histórico y los identificadores internos de almacenamiento/biometría se conservan para proteger compatibilidad con instalaciones y bóvedas existentes.
 - Navegación, biometría, modo offline y lógica criptográfica se mantienen.
 

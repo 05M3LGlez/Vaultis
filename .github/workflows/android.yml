@@ -1,4 +1,4 @@
-name: Build NERIVA Android APK
+name: Build TANSORO Android APK
 
 on:
   push:
@@ -9,12 +9,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: neriva-android-${{ github.ref }}
+  group: tansoro-android-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   test-and-build:
-    name: Test and package NERIVA for Android
+    name: Test and package TANSORO for Android
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -78,24 +78,24 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          "$AAPT" dump badging "$APK" | tee /tmp/neriva-badging.txt
-          grep -q "com.vaultis.app" /tmp/neriva-badging.txt
-          grep -q "application-label:'NERIVA'" /tmp/neriva-badging.txt
-          grep -q "targetSdkVersion:'36'" /tmp/neriva-badging.txt
+          "$AAPT" dump badging "$APK" | tee /tmp/tansoro-badging.txt
+          grep -q "com.vaultis.app" /tmp/tansoro-badging.txt
+          grep -q "application-label:'TANSORO'" /tmp/tansoro-badging.txt
+          grep -q "targetSdkVersion:'36'" /tmp/tansoro-badging.txt
           if "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"; then
             echo "ERROR: APK still requests INTERNET permission."
             exit 1
           fi
           mkdir -p release
-          cp "$APK" "release/NERIVA-Android-preview-${GITHUB_RUN_NUMBER}.apk"
-          sha256sum "release/NERIVA-Android-preview-${GITHUB_RUN_NUMBER}.apk" > release/SHA256SUMS.txt
+          cp "$APK" "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk"
+          sha256sum "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk" > release/SHA256SUMS.txt
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NERIVA-Android-preview-${{ github.run_number }}
+          name: TANSORO-Android-preview-${{ github.run_number }}
           path: |
-            release/NERIVA-Android-preview-${{ github.run_number }}.apk
+            release/TANSORO-Android-preview-${{ github.run_number }}.apk
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
@@ -105,22 +105,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat > release/RELEASE_NOTES.md <<'NOTES'
-          Installable native Android preview for NERIVA 0.4.0.
+          Installable native Android preview for TANSORO 0.4.0.
 
-          - Display name: NERIVA
+          - Display name: TANSORO
           - Package: com.vaultis.app (preserved for local-data compatibility)
           - Min SDK: 24 (Android 7.0)
           - Target SDK: 36
           - Local-only; Android INTERNET permission removed.
           - FLAG_SECURE enabled; Android backup disabled.
-          - Existing .vaultis encrypted backups remain restorable.
+          - Existing .vaultis and .neriva encrypted backups remain restorable.
 
           Signing notice: this CI preview uses the runner's debug signing key. It is installable, but the signature is not a stable production identity. Export your encrypted vault before installing a preview signed with another key. Production updates require a private release keystore in GitHub Actions Secrets.
           NOTES
           gh release create "v0.4.0-android-preview-${GITHUB_RUN_NUMBER}" \
-            "release/NERIVA-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
+            "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
             release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "NERIVA 0.4.0 Android Preview ${GITHUB_RUN_NUMBER}" \
+            --title "TANSORO 0.4.0 Android Preview ${GITHUB_RUN_NUMBER}" \
             --notes-file release/RELEASE_NOTES.md \
             --prerelease

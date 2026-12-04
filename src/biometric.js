@@ -46,8 +46,8 @@ export async function readBiometricMasterPassword() {
 
   const credentials = await NativeBiometric.getSecureCredentials({
     server: BIOMETRIC_SERVER,
-    reason: "Desbloquear tu bóveda NERIVA",
-    title: "Desbloqueo de NERIVA",
+    reason: "Desbloquear tu bóveda TANSORO",
+    title: "Desbloqueo de TANSORO",
     subtitle: "Confirma tu identidad con la huella",
     negativeButtonText: "Cancelar"
   });

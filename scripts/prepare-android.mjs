@@ -26,7 +26,7 @@ manifest = manifest.replace(/<uses-permission\b[^>]*android:name="android\.permi
 manifest = manifest.replace(/<application\b[^>]*>/, tag => {
   let result = setAttribute(tag, "android:allowBackup", "false");
   result = setAttribute(result, "android:usesCleartextTraffic", "false");
-  result = setAttribute(result, "android:label", "NERIVA");
+  result = setAttribute(result, "android:label", "TANSORO");
   result = setAttribute(result, "android:icon", "@mipmap/ic_launcher");
   result = setAttribute(result, "android:roundIcon", "@mipmap/ic_launcher_round");
   return result;
@@ -67,7 +67,7 @@ const javaSource = [
   "import android.view.WindowManager;",
   "import com.getcapacitor.BridgeActivity;",
   "",
-  "/** Native entry point: blocks screenshots and screen recordings while NERIVA is open. */",
+  "/** Native entry point: blocks screenshots and screen recordings while TANSORO is open. */",
   "public class MainActivity extends BridgeActivity {",
   "  @Override",
   "  public void onCreate(Bundle savedInstanceState) {",
@@ -93,4 +93,4 @@ await writeFile(join(res, "mipmap-anydpi-v26/ic_launcher_round.xml"), adaptive);
 const legacy = '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#0B1417" android:pathData="M0,0h108v108h-108z"/><path android:fillColor="#112C26" android:strokeColor="#287F61" android:strokeWidth="2" android:pathData="M54,8 L88,25 L88,51 C88,73 75,90 54,101 C33,90 20,73 20,51 L20,25 Z"/><path android:fillColor="#00000000" android:strokeColor="#6EE7B7" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M35,71 L35,35 L73,73 L73,35"/><path android:fillColor="#071712" android:strokeColor="#A5F4D7" android:strokeWidth="2" android:pathData="M54,43 C48,43 44,47 44,53 C44,57 46,60 50,62 L47,75 L61,75 L58,62 C62,60 64,57 64,53 C64,47 60,43 54,43 Z"/></vector>';
 await writeFile(join(res, "mipmap-anydpi/ic_launcher.xml"), legacy);
 await writeFile(join(res, "mipmap-anydpi/ic_launcher_round.xml"), legacy);
-console.log("NERIVA launcher icon generated; INTERNET removed, backup disabled, FLAG_SECURE enabled, SDK 36.");
+console.log("TANSORO launcher icon generated; INTERNET removed, backup disabled, FLAG_SECURE enabled, SDK 36.");

@@ -1,6 +1,6 @@
 {
-  "name": "NERIVA — Gestor de contraseñas",
-  "short_name": "NERIVA",
+  "name": "TANSORO — Gestor de contraseñas",
+  "short_name": "TANSORO",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

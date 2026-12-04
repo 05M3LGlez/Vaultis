@@ -1,6 +1,6 @@
 {
   "appId": "com.vaultis.app",
-  "appName": "NERIVA",
+  "appName": "TANSORO",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "android": { "allowMixedContent": false },

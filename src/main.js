@@ -90,7 +90,7 @@ async function refreshBiometricControls(hasVault = true) {
   const toggle = $("biometric-toggle");
   if (statusNode && toggle) {
     statusNode.textContent = status.enabled
-      ? (status.available ? "Activado. NERIVA solicitará la huella automáticamente al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
+      ? (status.available ? "Activado. TANSORO solicitará la huella automáticamente al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
       : (status.available ? "Disponible en este dispositivo. Se pedirá la contraseña maestra para activarlo." : (status.native ? "No hay huella fuerte disponible para aplicaciones." : "Disponible únicamente en la aplicación Android nativa."));
     toggle.textContent = status.enabled ? "Desactivar huella" : "Activar huella";
     toggle.disabled = !status.enabled && !status.available;
@@ -473,11 +473,11 @@ function renderSecurity() {
 
 async function exportBackup() {
   if (!state.envelope) return;
-  const blob = new Blob([JSON.stringify(state.envelope)], {type:"application/vnd.neriva.backup+json"});
+  const blob = new Blob([JSON.stringify(state.envelope)], {type:"application/vnd.tansoro.backup+json"});
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "NERIVA-" + new Date().toISOString().slice(0,10) + ".neriva";
+  link.download = "TANSORO-" + new Date().toISOString().slice(0,10) + ".tansoro";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast("Copia cifrada exportada.");
@@ -500,7 +500,7 @@ $("import-backup").addEventListener("click", () => chooseRestore("settings"));
       state.pendingRestore = JSON.parse(await file.text());
       $("restore-password").value = "";
       $("restore-modal").showModal();
-    } catch { toast("El archivo no es una copia NERIVA válida (también se admiten copias .vaultis anteriores)."); }
+    } catch { toast("El archivo no es una copia TANSORO válida (también se admiten copias .neriva y .vaultis anteriores)."); }
   });
 });
 $("restore-form").addEventListener("submit", async event => {
@@ -673,7 +673,7 @@ document.addEventListener("keydown", event => {
 (async function start() {
   $("auto-lock").value = String(state.idleMinutes);
   if (!window.isSecureContext || !crypto?.subtle || !indexedDB) {
-    $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o NERIVA Android.";
+    $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o TANSORO Android.";
     $("gate-submit").disabled = true;
     return;
   }
