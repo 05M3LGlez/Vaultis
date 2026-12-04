@@ -3,23 +3,64 @@ import { createVault, unlockVault, encryptSnapshot, changeMasterPassword } from 
 import { getEnvelope, setEnvelope, removeVault, requestPersistentStorage } from "./store.js";
 import { generatePassword } from "./password-generator.js";
 import { getBiometricStatus, enableBiometricUnlock, readBiometricMasterPassword, disableBiometricUnlock } from "./biometric.js";
-import { loadPreferences, savePreferences } from "./preferences.js";
+import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from "./preferences.js";
 import { analyzePasswordSecurity } from "./security-audit.js";
 import { shouldAutoUnlockBiometric } from "./biometric-flow.js";
 
 const $ = id => document.getElementById(id);
+const initialPreferences = loadPreferences();
 const state = {
   dataKey: null, envelope: null, entries: [], selectedId: null, view: "home", category: "",
-  idleMinutes: loadPreferences().idleMinutes, theme: loadPreferences().theme, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
+  ...initialPreferences, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
   pendingRestore: null, restoreTarget: "gate", biometricAvailable: false, biometricEnabled: false,
-  biometricAutoAttempted: false, biometricAttemptInProgress: false
+  biometricEnabledLevel: null, biometricAutoAttempted: false, biometricAttemptInProgress: false
 };
 
-function applyTheme(theme) {
-  state.theme = ["system","light","dark"].includes(theme) ? theme : "system";
+function currentPreferences() {
+  return {
+    idleMinutes: state.idleMinutes,
+    theme: state.theme,
+    accent: state.accent,
+    carbonFiber: state.carbonFiber,
+    compactMode: state.compactMode,
+    reduceMotion: state.reduceMotion,
+    lockOnBackground: state.lockOnBackground,
+    clipboardClearSeconds: state.clipboardClearSeconds,
+    biometricLevel: state.biometricLevel,
+    confirmDelete: state.confirmDelete
+  };
+}
+function persistPreferences() {
+  return savePreferences(currentPreferences());
+}
+function syncSettingsControls() {
+  const values = {
+    "theme-select": state.theme,
+    "accent-select": state.accent,
+    "auto-lock": String(state.idleMinutes),
+    "clipboard-timeout": String(state.clipboardClearSeconds),
+    "biometric-level": state.biometricLevel
+  };
+  for (const [id, value] of Object.entries(values)) if ($(id)) $(id).value = value;
+  const toggles = {
+    "carbon-fiber-toggle": state.carbonFiber,
+    "compact-mode-toggle": state.compactMode,
+    "reduce-motion-toggle": state.reduceMotion,
+    "lock-background-toggle": state.lockOnBackground,
+    "confirm-delete-toggle": state.confirmDelete
+  };
+  for (const [id, checked] of Object.entries(toggles)) if ($(id)) $(id).checked = checked;
+}
+function applyTheme(theme = state.theme) {
+  const themes = ["system","carbon","obsidian","midnight","evergreen","porcelain"];
+  state.theme = themes.includes(theme) ? theme : DEFAULT_PREFERENCES.theme;
   if (state.theme === "system") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.dataset.theme = state.theme;
-  if ($("theme-select")) $("theme-select").value = state.theme;
+  document.documentElement.dataset.accent = state.accent;
+  document.documentElement.dataset.carbonFiber = String(state.carbonFiber);
+  document.documentElement.dataset.compact = String(state.compactMode);
+  document.documentElement.dataset.reduceMotion = String(state.reduceMotion);
+  syncSettingsControls();
 }
 let toastTimer = 0;
 
@@ -91,17 +132,37 @@ async function refreshBiometricControls(hasVault = true) {
   const status = await getBiometricStatus();
   state.biometricAvailable = status.available;
   state.biometricEnabled = status.enabled;
+  state.biometricEnabledLevel = status.enabledLevel;
   const gateButton = $("biometric-unlock");
   if (gateButton) gateButton.classList.toggle("hidden", !(hasVault && status.available && status.enabled && !state.dataKey));
   const statusNode = $("biometric-status");
   const toggle = $("biometric-toggle");
+  const levelSelect = $("biometric-level");
+  const warning = $("biometric-warning");
+  const selectedExtended = state.biometricLevel === "extended";
+  const currentExtended = status.enabledLevel === "extended";
   if (statusNode && toggle) {
-    statusNode.textContent = status.enabled
-      ? (status.available ? "Activado. OrionGuard solicitará la biometría del dispositivo al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
-      : (status.available ? "Disponible en este dispositivo. Se pedirá la contraseña maestra para activarlo." : (status.native ? "No hay biometría fuerte habilitada para aplicaciones en este dispositivo." : "La biometría nativa está disponible en Android; Windows Hello requiere su integración nativa."));
-    toggle.textContent = status.enabled ? "Desactivar biometría" : "Activar huella";
-    toggle.disabled = !status.enabled && !status.available;
+    if (status.enabled) {
+      statusNode.textContent = currentExtended
+        ? "Activado · Nivel ampliado. El sistema valida el rostro o la biometría disponible antes de abrir la bóveda."
+        : "Activado · Clase 3. La clave está protegida por Android Keystore y exige una nueva autenticación.";
+    } else if (status.strongAvailable) {
+      statusNode.textContent = status.faceAvailable
+        ? "Biometría fuerte disponible. El sistema también puede ofrecer otras modalidades inscritas."
+        : "Biometría fuerte de Clase 3 disponible en este dispositivo.";
+    } else if (status.extendedAvailable) {
+      statusNode.textContent = "Solo hay biometría ampliada disponible. Algunos sistemas clasifican el desbloqueo facial como Clase 2.";
+    } else {
+      statusNode.textContent = status.native
+        ? "Android no informa una biometría compatible o no hay un bloqueo seguro configurado."
+        : "La biometría está disponible en Android. Windows Hello aún necesita su integración nativa.";
+    }
+    toggle.textContent = status.enabled ? "Desactivar biometría" : "Activar desbloqueo";
+    const canEnable = selectedExtended ? status.extendedAvailable : status.strongAvailable;
+    toggle.disabled = !status.enabled && !canEnable;
   }
+  if (levelSelect) levelSelect.disabled = status.enabled;
+  if (warning) warning.classList.toggle("hidden", !(selectedExtended || currentExtended));
 
   if (shouldAutoUnlockBiometric({
     hasVault,
@@ -126,7 +187,7 @@ async function unlockWithBiometric({ automatic = false } = {}) {
   if (button) button.disabled = true;
   let masterPassword = "";
   try {
-    masterPassword = await readBiometricMasterPassword();
+    masterPassword = await readBiometricMasterPassword(state.biometricEnabledLevel || state.biometricLevel);
     const envelope = await getEnvelope();
     if (!envelope) throw new Error("No existe una bóveda local.");
     const result = await unlockVault(masterPassword, envelope);
@@ -450,7 +511,7 @@ $("edit-entry").addEventListener("click", () => {
   if (entry) openEntry(entry);
 });
 $("delete-entry").addEventListener("click", async () => {
-  if (!confirm("¿Eliminar esta entrada permanentemente?")) return;
+  if (state.confirmDelete && !confirm("¿Eliminar esta entrada permanentemente?")) return;
   const previousEntries = state.entries;
   state.entries = state.entries.filter(item => item.id !== state.selectedId);
   try { await persist(); $("detail-modal").close(); renderEntries(); toast("Entrada eliminada."); }
@@ -466,16 +527,19 @@ async function copyValue(value, sensitive) {
   try {
     await navigator.clipboard.writeText(value);
     clearTimeout(state.clipboardTimer);
-    state.clipboardValue = value;
-    if (sensitive) {
+    state.clipboardValue = sensitive ? value : "";
+    if (sensitive && state.clipboardClearSeconds > 0) {
+      const delay = state.clipboardClearSeconds * 1000;
       state.clipboardTimer = setTimeout(async () => {
         try {
           const current = await navigator.clipboard.readText();
           if (current === state.clipboardValue) await navigator.clipboard.writeText("");
-        } catch { /* El permiso de lectura del portapapeles depende del navegador y Android WebView. */ }
+        } catch { /* Los permisos del portapapeles varían según el navegador y Android WebView. */ }
         state.clipboardValue = "";
-      }, 20000);
-      toast("Copiado. Se intentará limpiar en 20 segundos.");
+      }, delay);
+      toast("Copiado. Limpieza automática en " + state.clipboardClearSeconds + " s.");
+    } else if (sensitive) {
+      toast("Copiado. Se limpiará al bloquear la bóveda.");
     } else toast("Copiado al portapapeles.");
   } catch { toast("El dispositivo no permitió copiar el contenido."); }
 }
@@ -600,6 +664,11 @@ $("restore-form").addEventListener("submit", async event => {
 $("change-password-open").addEventListener("click", () => {
   $("password-form").reset(); $("password-error").textContent = ""; $("password-modal").showModal();
 });
+$("biometric-level").addEventListener("change", event => {
+  state.biometricLevel = event.target.value === "extended" ? "extended" : "strong";
+  persistPreferences();
+  void refreshBiometricControls();
+});
 $("biometric-toggle").addEventListener("click", async () => {
   if (state.biometricEnabled) {
     if (!confirm("Se eliminará la credencial biométrica guardada en este dispositivo. La contraseña maestra seguirá funcionando. ¿Continuar?")) return;
@@ -625,7 +694,7 @@ $("biometric-form").addEventListener("submit", async event => {
   try {
     if (!state.envelope) throw new Error("La bóveda no está desbloqueada.");
     await unlockVault(password, state.envelope);
-    await enableBiometricUnlock(password);
+    await enableBiometricUnlock(password, state.biometricLevel);
     $("biometric-modal").close();
     await refreshBiometricControls();
     toast("Desbloqueo biométrico activado.");
@@ -649,7 +718,7 @@ $("password-form").addEventListener("submit", async event => {
     state.envelope = updated;
     let biometricRefreshed = true;
     if (biometricWasEnabled) {
-      try { await enableBiometricUnlock(newPassword); }
+      try { await enableBiometricUnlock(newPassword, state.biometricEnabledLevel || state.biometricLevel); }
       catch {
         biometricRefreshed = false;
         await disableBiometricUnlock().catch(() => {});
@@ -658,7 +727,7 @@ $("password-form").addEventListener("submit", async event => {
     $("password-modal").close();
     await refreshBiometricControls();
     toast(biometricWasEnabled && !biometricRefreshed
-      ? "Contraseña actualizada. Vuelve a activar la huella."
+      ? "Contraseña actualizada. Vuelve a activar la biometría."
       : "Contraseña maestra actualizada.");
   } catch (error) {
     $("password-error").textContent = error.message || "No se pudo cambiar la contraseña.";
@@ -668,7 +737,7 @@ $("password-form").addEventListener("submit", async event => {
 });
 
 $("delete-vault").addEventListener("click", async () => {
-  if (!confirm("Se eliminará la bóveda local. Exporta una copia cifrada antes de continuar. ¿Eliminarla?")) return;
+  if (state.confirmDelete && !confirm("Se eliminará la bóveda local. Exporta una copia cifrada antes de continuar. ¿Eliminarla?")) return;
   try {
     await disableBiometricUnlock().catch(() => {});
     await removeVault();
@@ -681,7 +750,7 @@ function resetActivity() { state.lastActivity = Date.now(); }
 ["pointerdown","keydown","touchstart"].forEach(name => document.addEventListener(name, resetActivity, {passive:true}));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) state.hiddenAt = Date.now();
-  else if (state.dataKey && state.hiddenAt && Date.now() - state.hiddenAt > 30000) lockVault();
+  else if (state.lockOnBackground && state.dataKey && state.hiddenAt && Date.now() - state.hiddenAt > 30000) lockVault();
   else resetActivity();
 });
 setInterval(() => {
@@ -703,15 +772,46 @@ async function lockVault() {
 
 $("lock-button").addEventListener("click", lockVault);
 $("mobile-lock").addEventListener("click", lockVault);
+function savePreferenceAndNotify(message) {
+  toast(persistPreferences() ? message : "El cambio solo durará esta sesión: no se pudo guardar la preferencia.");
+}
 $("auto-lock").addEventListener("change", event => {
   state.idleMinutes = Number(event.target.value);
-  toast(savePreferences({ idleMinutes: state.idleMinutes, theme: state.theme })
-    ? "Preferencia de bloqueo guardada."
-    : "El cambio solo durará esta sesión: no se pudo guardar la preferencia.");
+  savePreferenceAndNotify("Tiempo de bloqueo guardado.");
 });
 $("theme-select").addEventListener("change", event => {
-  applyTheme(event.target.value);
-  toast(savePreferences({ idleMinutes: state.idleMinutes, theme: state.theme }) ? "Apariencia guardada." : "No se pudo guardar la apariencia.");
+  state.theme = event.target.value;
+  applyTheme();
+  savePreferenceAndNotify("Tema visual guardado.");
+});
+$("accent-select").addEventListener("change", event => {
+  state.accent = event.target.value;
+  applyTheme();
+  savePreferenceAndNotify("Color de acento guardado.");
+});
+$("clipboard-timeout").addEventListener("change", event => {
+  state.clipboardClearSeconds = Number(event.target.value);
+  savePreferenceAndNotify("Preferencia del portapapeles guardada.");
+});
+for (const [id, key, message] of [
+  ["carbon-fiber-toggle", "carbonFiber", "Fondo de fibra de carbono actualizado."],
+  ["compact-mode-toggle", "compactMode", "Densidad de interfaz actualizada."],
+  ["reduce-motion-toggle", "reduceMotion", "Preferencia de movimiento actualizada."],
+  ["lock-background-toggle", "lockOnBackground", "Bloqueo al salir actualizado."],
+  ["confirm-delete-toggle", "confirmDelete", "Confirmación de eliminación actualizada."]
+]) {
+  $(id).addEventListener("change", event => {
+    state[key] = event.target.checked;
+    applyTheme();
+    savePreferenceAndNotify(message);
+  });
+}
+$("reset-preferences").addEventListener("click", () => {
+  if (!confirm("Se restaurarán los ajustes de apariencia y comportamiento. La bóveda y sus entradas no se modificarán. ¿Continuar?")) return;
+  Object.assign(state, DEFAULT_PREFERENCES);
+  applyTheme();
+  savePreferenceAndNotify("Preferencias restauradas.");
+  void refreshBiometricControls();
 });
 $("add-entry").addEventListener("click", () => openEntry());
 $("home-add").addEventListener("click", () => openEntry());
@@ -758,7 +858,7 @@ document.addEventListener("keydown", event => {
 });
 
 (async function start() {
-  $("auto-lock").value = String(state.idleMinutes);
+  syncSettingsControls();
   applyTheme(state.theme);
   if (!window.isSecureContext || !crypto?.subtle || !indexedDB) {
     $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o OrionGuard Android.";
