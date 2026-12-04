@@ -14,6 +14,13 @@ VAULTIS is local-only. The generated Android manifest removes the INTERNET permi
 
 Raw key buffers are zeroed on a best-effort basis. JavaScript runtimes do not guarantee secure memory erasure.
 
+## Biometric unlock
+- Android biometric unlock stores the master credential only through the native biometric plugin protected credential store.
+- Android Keystore protects the credential decryption key; each read requires a fresh biometric authentication (`authValidityDuration: 0`).
+- The credential is bound to the currently enrolled biometric set. Adding or removing an enrolled fingerprint invalidates it and requires the master password plus re-enrollment.
+- Biometrics are an optional convenience layer, not a replacement for the master password. Strong biometrics are required; device PIN fallback is not accepted for enabling the feature.
+- The browser/PWA build does not simulate or claim real biometric authentication.
+
 ## Recovery
 Backups contain the encrypted envelope and can be restored with the same master password. There is no separate recovery key in this preview. Losing the master password and every unlocked session makes the vault unrecoverable. Keep encrypted backups and verify them.
 
@@ -24,7 +31,10 @@ Backups contain the encrypted envelope and can be restored with the same master 
 - INTERNET permission is removed.
 - Minimum SDK 24 and target SDK 36.
 
+## Master password
+The master password must not be empty, but VAULTIS imposes no artificial minimum or maximum character count. Longer unique passphrases are recommended. Argon2id uses a fixed, validated parameter set so the backup envelope cannot request attacker-controlled KDF resources.
+
 ## Limitations
-This is a technical preview, not an independently audited password manager. Autofill, biometrics, passkeys, TOTP, emergency recovery, multi-vault, attachments, and penetration-test certification are not implemented. Compromise of the operating system while the vault is unlocked is outside the protection boundary.
+This is a technical preview, not an independently audited password manager. Autofill, passkeys, TOTP, emergency recovery, multi-vault, attachments, and penetration-test certification are not implemented. Compromise of the operating system while the vault is unlocked is outside the protection boundary.
 
 Never open a public issue containing a password, vault file, or recovery material. Report security issues privately to the repository maintainer.
