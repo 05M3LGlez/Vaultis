@@ -1,5 +1,18 @@
 # Changelog
 
+## OrionGuard 0.7.0 — Carbon Green y operación offline prioritaria
+
+- Establecido OFFLINE-FIRST como requisito obligatorio para Android y Windows.
+- Android: APK local sin permiso INTERNET, con comprobación de la ausencia del permiso en CI.
+- Windows: CSP local estricta para evitar dependencias de red desde la interfaz empaquetada.
+- PWA: manifiesto generado en cada build con todos los recursos generados (incluidos JS/CSS/WASM); el Service Worker precarga el conjunto completo antes de activar el modo offline.
+- Tema predeterminado Carbon Weave / Forest Green con textura discreta de fibra de carbono, tipografía de sistema refinada y contraste revisado; se conserva el tema claro opcional.
+- Versiones package.json, Tauri, Cargo, APK y workflows armonizadas en 0.7.0.
+- Se mantiene Argon2id, AES-256-GCM, los identificadores locales y la compatibilidad de restauración .tansoro, .neriva y .vaultis.
+- Transferencia offline entre equipos mediante exportación/importación cifrada; la sincronización automática LAN/nube, Autofill, Passkeys y Windows Hello no se anuncian como implementadas.
+
+# Changelog
+
 ## OrionGuard 0.6.0 — identidad y nueva experiencia
 
 - Renombrado visual a OrionGuard, conservando identificadores de almacenamiento, biometría y Android para compatibilidad.
