@@ -44,7 +44,7 @@ await writeFile(manifestPath, manifest);
 
 let variables = await readRequired(variablesPath);
 for (const [key, value] of [["minSdkVersion",24],["compileSdkVersion",36],["targetSdkVersion",36]]) {
-  const pattern = new RegExp("\\b" + key + "\s*=\s*\\d+");
+  const pattern = new RegExp("\\b" + key + "\\s*=\\s*\\d+");
   if (!pattern.test(variables)) throw new Error("No se encontró " + key + " en variables.gradle.");
   variables = variables.replace(pattern, key + " = " + value);
 }
@@ -56,36 +56,7 @@ if (!Number.isSafeInteger(runNumber) || runNumber < 1) throw new Error("GITHUB_R
 if (!/\bversionCode\s+\d+/.test(gradle)) throw new Error("No se encontró versionCode en app/build.gradle.");
 gradle = gradle.replace(/\bversionCode\s+\d+/, "versionCode " + runNumber);
 if (!/\bversionName\s+["'][^"']+["']/.test(gradle)) throw new Error("No se encontró versionName en app/build.gradle.");
-const signingConfigured = process.env.TANSORO_SIGNING_CONFIGURED === "true";
-gradle = gradle.replace(
-  /\bversionName\s+["'][^"']+["']/,
-  'versionName "' + (signingConfigured ? "0.5.0" : "0.5.0-preview." + runNumber) + '"'
-);
-if (signingConfigured) {
-  const required = ["TANSORO_RELEASE_STORE_FILE", "TANSORO_RELEASE_STORE_PASSWORD", "TANSORO_RELEASE_KEY_ALIAS", "TANSORO_RELEASE_KEY_PASSWORD"];
-  for (const name of required) {
-    if (!process.env[name]) throw new Error("Falta la variable de firma Android: " + name);
-  }
-  if (!/buildTypes\s*\{\s*release\s*\{/.test(gradle)) {
-    throw new Error("No se encontró el bloque buildTypes.release esperado para configurar la firma.");
-  }
-  gradle = gradle.replace(
-    /android\s*\{/,
-    `android {
-    signingConfigs {
-        release {
-            storeFile file(System.getenv("TANSORO_RELEASE_STORE_FILE"))
-            storePassword System.getenv("TANSORO_RELEASE_STORE_PASSWORD")
-            keyAlias System.getenv("TANSORO_RELEASE_KEY_ALIAS")
-            keyPassword System.getenv("TANSORO_RELEASE_KEY_PASSWORD")
-        }
-    }`
-  );
-  gradle = gradle.replace(
-    /(buildTypes\s*\{\s*release\s*\{)/,
-    "$1\n            signingConfig signingConfigs.release"
-  );
-}
+gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.5.0-preview.' + runNumber + '"');
 await writeFile(gradlePath, gradle);
 
 await mkdir(dirname(activityPath), { recursive: true });
