@@ -26,7 +26,7 @@
           <div id="confirm-field"><label for="confirm-password">Confirmar contraseña</label><input id="confirm-password" type="password" autocomplete="new-password" placeholder="Repite la contraseña"></div>
           <p class="hint" id="gate-hint">Usa una frase larga y única. Tu contraseña maestra no se guarda ni se puede recuperar.</p>
           <button class="btn btn-primary full" id="gate-submit" type="submit">Crear bóveda</button>
-          <button id="biometric-unlock" class="btn btn-secondary full biometric-unlock hidden" type="button">◉ Desbloquear con huella</button>
+          <button id="biometric-unlock" class="btn btn-secondary full biometric-unlock hidden" type="button">◉ Desbloquear con biometría</button>
         </form>
         <div id="gate-error" class="error" role="alert"></div>
         <div class="gate-restore"><span>¿Tienes una copia cifrada?</span><button id="restore-at-gate" type="button">Restaurar bóveda</button><input id="restore-file-gate" class="sr-only" type="file" accept=".tansoro,.neriva,.vaultis,application/json"></div>
@@ -108,7 +108,7 @@
             <div class="settings-card"><div><strong>Apariencia</strong><p>Usa el tema del dispositivo o selecciona uno manualmente.</p></div>
               <select id="theme-select" aria-label="Tema de OrionGuard"><option value="system">Automático del sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
             </div>
-            <div class="settings-card biometric-settings"><div><strong>Desbloqueo biométrico</strong><p id="biometric-status">Comprobando disponibilidad biométrica…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar biometría</button></div>
+            <div class="settings-card biometric-settings"><div><strong>Desbloqueo facial o por huella</strong><p id="biometric-status">Comprobando disponibilidad biométrica…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar biometría</button></div>
             <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Bloquea la bóveda después de un periodo sin actividad.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
             <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Actualiza la protección de la bóveda sin volver a cifrar todas las entradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar</button></div>
           </section>
