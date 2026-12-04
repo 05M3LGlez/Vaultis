@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101419">
+  <meta name="description" content="VAULTIS — bóveda privada, cifrada y offline.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; worker-src 'self' blob:">
+  <title>VAULTIS · Bóveda privada</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <div class="glow glow-one"></div><div class="glow glow-two"></div>
+  <main class="app">
+    <section id="gate" class="gate">
+      <div class="brand brand-center"><span class="brand-symbol">V</span><div><strong>VAULTIS</strong><small>PRIVATE DIGITAL VAULT</small></div></div>
+      <div class="gate-card">
+        <div class="eyebrow" id="gate-eyebrow">BÓVEDA LOCAL CIFRADA</div>
+        <h1 id="gate-title">Tu privacidad,<br><span>bajo tu control.</span></h1>
+        <p class="muted" id="gate-copy">Crea tu bóveda privada. El contenido permanece cifrado en este dispositivo.</p>
+        <form id="gate-form" autocomplete="off">
+          <label for="master-password">Contraseña maestra</label>
+          <div class="password-field"><input id="master-password" type="password" autocomplete="new-password" minlength="12" required placeholder="Mínimo 12 caracteres"><button type="button" class="reveal" data-reveal="master-password" aria-label="Mostrar contraseña">◉</button></div>
+          <div id="confirm-field"><label for="confirm-password">Confirmar contraseña</label><input id="confirm-password" type="password" minlength="12" autocomplete="new-password" placeholder="Repite la contraseña"></div>
+          <p class="hint" id="gate-hint">Elige una frase larga y única. VAULTIS no puede recuperar una contraseña maestra olvidada.</p>
+          <button class="btn btn-primary full" id="gate-submit" type="submit">Crear bóveda ↗</button>
+        </form>
+        <div id="gate-error" class="error" role="alert"></div>
+        <div class="gate-restore"><span>¿Tienes una copia cifrada?</span><button id="restore-at-gate" type="button">Restaurar bóveda</button><input id="restore-file-gate" class="sr-only" type="file" accept=".vaultis,application/json"></div>
+      </div>
+      <div class="gate-foot"><i></i> SIN CUENTA · SIN SERVIDOR · SIN TELEMETRÍA</div>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-symbol">V</span><div><strong>VAULTIS</strong><small>PRIVATE VAULT</small></div></div>
+        <div class="vault-indicator"><i></i><span>BÓVEDA DESBLOQUEADA</span></div>
+        <nav class="side-nav" aria-label="Navegación">
+          <button class="nav-item active" data-view="all"><span>▦</span>Todas las entradas<b id="nav-total">0</b></button>
+          <button class="nav-item" data-view="favorites"><span>☆</span>Favoritos</button>
+          <div class="nav-label">CATEGORÍAS</div>
+          <button class="nav-item" data-category="login"><i class="category green"></i>Accesos</button>
+          <button class="nav-item" data-category="card"><i class="category amber"></i>Tarjetas</button>
+          <button class="nav-item" data-category="secure-note"><i class="category blue"></i>Notas seguras</button>
+          <button class="nav-item" data-category="identity"><i class="category violet"></i>Identidades</button>
+          <div class="nav-label">HERRAMIENTAS</div>
+          <button class="nav-item" data-view="generator"><span>✳</span>Generador</button>
+          <button class="nav-item" data-view="security"><span>◇</span>Centro de seguridad</button>
+        </nav>
+        <div class="side-bottom">
+          <div class="local-card"><span>⌁</span><div><strong>Solo en este dispositivo</strong><small>Contenido cifrado localmente.</small></div></div>
+          <button class="nav-item" data-view="settings"><span>⚙</span>Ajustes</button>
+          <button class="nav-item lock-item" id="lock-button"><span>◈</span>Bloquear bóveda</button>
+        </div>
+      </aside>
+
+      <section class="main">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-symbol">V</span><strong>VAULTIS</strong></div>
+          <div class="crumb"><span>ESPACIO PRIVADO</span><b>/</b><strong id="crumb-title">Todas las entradas</strong></div>
+          <div class="top-actions"><span class="offline-label"><i></i> OFFLINE</span><button class="btn btn-primary btn-small" id="add-entry">＋ <span>Nueva entrada</span></button><button id="mobile-lock" class="mobile-lock" aria-label="Bloquear bóveda">◈</button></div>
+        </header>
+
+        <section id="entries-view" class="view">
+          <div class="page-heading">
+            <div><div class="eyebrow">TU ESPACIO SEGURO</div><h2 id="page-title">Todas las entradas</h2><p class="muted" id="page-description">Tus credenciales, organizadas y protegidas.</p></div>
+            <div class="count-block"><strong id="entry-count">0</strong><span>ELEMENTOS<br>PROTEGIDOS</span></div>
+          </div>
+          <div class="toolbar">
+            <div class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar nombre, usuario o sitio…" aria-label="Buscar entradas"><kbd>Ctrl K</kbd></div>
+            <select id="category-filter" aria-label="Filtrar categoría"><option value="">Todas las categorías</option><option value="login">Accesos</option><option value="card">Tarjetas</option><option value="secure-note">Notas</option><option value="identity">Identidades</option></select>
+            <select id="sort" aria-label="Ordenar"><option value="updated">Últimos modificados</option><option value="name">Nombre A–Z</option><option value="created">Más recientes</option></select>
+          </div>
+          <div id="entries" class="entries-grid"></div>
+          <div id="empty" class="empty hidden"><span>◇</span><h3 id="empty-title">Tu bóveda está lista</h3><p id="empty-copy">Añade tu primera credencial para empezar.</p><button id="empty-add" class="btn btn-primary">＋ Crear entrada</button></div>
+        </section>
+
+        <section id="generator-view" class="view hidden">
+          <div class="eyebrow">HERRAMIENTA LOCAL</div><h2>Generador de contraseñas</h2><p class="muted">Aleatoriedad criptográfica generada en este dispositivo.</p>
+          <div class="tool-card">
+            <label for="generated">Contraseña generada</label>
+            <div class="generated-line"><input id="generated" readonly spellcheck="false"><button id="generate-again" class="btn btn-secondary">Regenerar ↻</button></div>
+            <div class="range-label"><label for="length">Longitud</label><strong id="length-display">24</strong></div>
+            <input id="length" type="range" min="12" max="64" value="24">
+            <div class="options-grid">
+              <label><input type="checkbox" id="opt-upper" checked> Mayúsculas</label>
+              <label><input type="checkbox" id="opt-lower" checked> Minúsculas</label>
+              <label><input type="checkbox" id="opt-numbers" checked> Números</label>
+              <label><input type="checkbox" id="opt-symbols" checked> Símbolos</label>
+              <label><input type="checkbox" id="opt-ambiguous"> Incluir caracteres ambiguos</label>
+            </div>
+            <div class="button-row"><button id="copy-generated" class="btn btn-secondary">Copiar</button><button id="save-generated" class="btn btn-primary">Guardar en mi bóveda</button></div>
+          </div>
+        </section>
+
+        <section id="security-view" class="view hidden">
+          <div class="eyebrow">ANÁLISIS LOCAL</div><h2>Centro de seguridad</h2><p class="muted">El análisis se realiza en memoria y no envía datos a ningún servicio.</p>
+          <div class="security-summary" id="security-summary"></div><div class="security-list" id="security-list"></div>
+        </section>
+
+        <section id="settings-view" class="view settings-view hidden">
+          <div class="eyebrow">PREFERENCIAS</div><h2>Ajustes</h2><p class="muted">Configuración local y control de acceso.</p>
+          <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Bloquear tras un período de inactividad.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
+          <div class="settings-card"><div><strong>Exportar copia cifrada</strong><p>Guarda un archivo protegido para recuperación.</p></div><button id="export-backup" class="btn btn-secondary">Exportar</button></div>
+          <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Comprueba el archivo antes de sustituir la bóveda.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar</button><input id="restore-file-settings" class="sr-only" type="file" accept=".vaultis,application/json"></div>
+          <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Reenvuelve la clave de la bóveda sin volver a cifrar todas las entradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar</button></div>
+          <div class="settings-card danger"><div><strong>Eliminar bóveda local</strong><p>Elimina permanentemente los datos guardados en este dispositivo.</p></div><button id="delete-vault" class="btn btn-danger">Eliminar</button></div>
+          <p class="settings-foot">VAULTIS Preview 0.1 · Argon2id · AES-256-GCM · Sin permisos de red en Android</p>
+        </section>
+      </section>
+      <nav class="mobile-nav" aria-label="Navegación móvil">
+        <button data-mobile-view="all" class="active"><span>▦</span>Vault</button><button data-mobile-view="favorites"><span>☆</span>Favoritos</button><button data-mobile-view="generator"><span>✳</span>Generador</button><button data-mobile-view="settings"><span>⚙</span>Ajustes</button>
+      </nav>
+    </section>
+  </main>
+
+  <dialog id="entry-modal" class="modal">
+    <form id="entry-form">
+      <div class="modal-head"><div><div class="eyebrow">REGISTRO CIFRADO</div><h3 id="entry-modal-title">Nueva entrada</h3></div><button type="button" class="x-close" data-close="entry-modal" aria-label="Cerrar">×</button></div>
+      <input type="hidden" id="entry-id">
+      <label for="entry-title">Nombre</label><input id="entry-title" maxlength="100" required placeholder="Ej. Correo personal">
+      <div class="form-grid"><div><label for="entry-category">Tipo</label><select id="entry-category"><option value="login">Acceso</option><option value="card">Tarjeta</option><option value="secure-note">Nota segura</option><option value="identity">Identidad</option></select></div><div><label for="entry-username">Usuario / identificador</label><input id="entry-username" maxlength="160" placeholder="usuario@ejemplo.com"></div></div>
+      <label for="entry-url">Sitio web</label><input id="entry-url" maxlength="500" placeholder="https://ejemplo.com">
+      <label for="entry-secret">Contraseña / secreto</label><div class="password-field"><input id="entry-secret" type="password" maxlength="2000" autocomplete="off" placeholder="Secreto"><button class="reveal" type="button" data-reveal="entry-secret">◉</button><button class="inline-generate" type="button" id="generate-in-entry">Generar</button></div>
+      <label for="entry-notes">Notas privadas</label><textarea id="entry-notes" maxlength="5000" rows="3" placeholder="Información adicional…"></textarea>
+      <label class="checkbox-line"><input id="entry-favorite" type="checkbox"> Marcar como favorito</label>
+      <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close="entry-modal">Cancelar</button><button class="btn btn-primary" type="submit">Guardar entrada</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-modal" class="modal">
+    <div class="modal-head"><div><div class="eyebrow">DETALLE DE CREDENCIAL</div><h3 id="detail-title"></h3></div><button type="button" class="x-close" data-close="detail-modal" aria-label="Cerrar">×</button></div>
+    <div id="detail-fields"></div>
+    <div class="modal-actions"><button id="delete-entry" class="btn btn-danger">Eliminar</button><span class="spacer"></span><button id="edit-entry" class="btn btn-secondary">Editar</button><button type="button" class="btn btn-primary" data-close="detail-modal">Cerrar</button></div>
+  </dialog>
+
+  <dialog id="restore-modal" class="modal">
+    <form id="restore-form">
+      <div class="modal-head"><div><div class="eyebrow">RESTAURACIÓN CIFRADA</div><h3>Desbloquear copia</h3></div><button type="button" class="x-close" data-close="restore-modal">×</button></div>
+      <p class="muted">Introduce la contraseña maestra de la copia seleccionada.</p>
+      <label for="restore-password">Contraseña maestra</label><input id="restore-password" type="password" autocomplete="current-password" required>
+      <div id="restore-error" class="error"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close="restore-modal">Cancelar</button><button type="submit" class="btn btn-primary">Verificar y restaurar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="password-modal" class="modal">
+    <form id="password-form">
+      <div class="modal-head"><div><div class="eyebrow">PROTECCIÓN DE LA BÓVEDA</div><h3>Cambiar contraseña maestra</h3></div><button type="button" class="x-close" data-close="password-modal">×</button></div>
+      <label for="old-master">Contraseña actual</label><input id="old-master" type="password" autocomplete="current-password" required>
+      <label for="new-master">Nueva contraseña</label><input id="new-master" type="password" minlength="12" autocomplete="new-password" required>
+      <label for="new-master-confirm">Confirmar nueva contraseña</label><input id="new-master-confirm" type="password" minlength="12" autocomplete="new-password" required>
+      <div id="password-error" class="error"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close="password-modal">Cancelar</button><button type="submit" class="btn btn-primary">Actualizar protección</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

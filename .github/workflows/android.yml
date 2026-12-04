@@ -1,0 +1,111 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vaultis-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test-and-build:
+    name: Test and package native Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve pinned dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 36 build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Generate and harden native Android project
+        run: |
+          npx cap add android
+          node scripts/prepare-android.mjs
+          npx cap sync android
+
+      - name: Build installable APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon clean assembleDebug
+
+      - name: Verify APK, package id, SDK and permissions
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$AAPT" dump badging "$APK" | tee /tmp/vaultis-badging.txt
+          grep -q "com.vaultis.app" /tmp/vaultis-badging.txt
+          grep -q "targetSdkVersion:'36'" /tmp/vaultis-badging.txt
+          if "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"; then
+            echo "ERROR: APK still requests INTERNET permission."
+            exit 1
+          fi
+          mkdir -p release
+          cp "$APK" "release/VAULTIS-Android-preview-${GITHUB_RUN_NUMBER}.apk"
+          sha256sum "release/VAULTIS-Android-preview-${GITHUB_RUN_NUMBER}.apk" > release/SHA256SUMS.txt
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VAULTIS-Android-preview-${{ github.run_number }}
+          path: |
+            release/VAULTIS-Android-preview-${{ github.run_number }}.apk
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > release/RELEASE_NOTES.md <<'NOTES'
+          Installable native Android preview for VAULTIS.
+
+          - Package: com.vaultis.app
+          - Min SDK: 24 (Android 7.0)
+          - Target SDK: 36
+          - Local-only; Android INTERNET permission removed.
+          - FLAG_SECURE enabled; Android backup disabled.
+
+          Signing notice: this CI preview uses the runner's debug signing key. It is installable, but the signature is not a stable production identity. Before installing another preview, export your encrypted vault. A future APK signed with a different debug key may require uninstalling the previous build, which removes local app data. Production updates require a private release keystore in GitHub Actions Secrets.
+          NOTES
+          gh release create "android-preview-${GITHUB_RUN_NUMBER}" \
+            "release/VAULTIS-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
+            release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "VAULTIS Android Preview ${GITHUB_RUN_NUMBER}" \
+            --notes-file release/RELEASE_NOTES.md \
+            --prerelease

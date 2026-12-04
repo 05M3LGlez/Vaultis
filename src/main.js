@@ -1,0 +1,550 @@
+import { Capacitor } from "@capacitor/core";
+import { createVault, unlockVault, encryptSnapshot, changeMasterPassword } from "./crypto.js";
+import { getEnvelope, setEnvelope, removeVault, requestPersistentStorage } from "./store.js";
+import { generatePassword } from "./password-generator.js";
+
+const $ = id => document.getElementById(id);
+const state = {
+  dataKey: null, envelope: null, entries: [], selectedId: null, view: "all", category: "",
+  idleMinutes: 5, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
+  pendingRestore: null, restoreTarget: "gate"
+};
+let toastTimer = 0;
+
+const labels = {
+  all:"Todas las entradas", favorites:"Favoritos", login:"Accesos", card:"Tarjetas",
+  "secure-note":"Notas seguras", identity:"Identidades", generator:"Generador",
+  security:"Centro de seguridad", settings:"Ajustes"
+};
+
+function toast(message) {
+  const node = $("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove("show"), 2500);
+}
+function clearError(id) { $(id).textContent = ""; }
+function categoryIcon(category) {
+  return ({login:"⌘",card:"▤","secure-note":"▧",identity:"◉"})[category] || "◇";
+}
+function clearPasswordFields() {
+  ["master-password","confirm-password","restore-password","old-master","new-master","new-master-confirm"].forEach(id => {
+    if ($(id)) $(id).value = "";
+  });
+}
+function setGateMode(hasVault) {
+  $("gate-eyebrow").textContent = hasVault ? "BÓVEDA EN ESTE DISPOSITIVO" : "BÓVEDA LOCAL CIFRADA";
+  $("gate-title").innerHTML = hasVault ? "Bienvenido,<br><span>de nuevo.</span>" : "Tu privacidad,<br><span>bajo tu control.</span>";
+  $("gate-copy").textContent = hasVault
+    ? "Introduce tu contraseña maestra para descifrar la bóveda local."
+    : "Crea tu bóveda privada. El contenido permanece cifrado en este dispositivo.";
+  $("confirm-field").classList.toggle("hidden", hasVault);
+  $("master-password").minLength = hasVault ? 1 : 12;
+  $("master-password").autocomplete = hasVault ? "current-password" : "new-password";
+  $("gate-submit").textContent = hasVault ? "Desbloquear bóveda ↗" : "Crear bóveda ↗";
+  $("gate-hint").textContent = hasVault
+    ? "La contraseña maestra no se guarda. Sin ella o una sesión abierta, la bóveda no se puede recuperar."
+    : "Usa una frase larga y exclusiva. No reutilices contraseñas de otros servicios.";
+  clearError("gate-error");
+  clearPasswordFields();
+}
+function resetSession() {
+  state.dataKey = null;
+  state.envelope = null;
+  state.entries = [];
+  state.selectedId = null;
+  state.pendingRestore = null;
+  clearTimeout(state.clipboardTimer);
+  state.clipboardValue = "";
+}
+function showGate(hasVault = true) {
+  resetSession();
+  $("workspace").classList.add("hidden");
+  $("gate").classList.remove("hidden");
+  setGateMode(hasVault);
+}
+async function showWorkspace() {
+  $("gate").classList.add("hidden");
+  $("workspace").classList.remove("hidden");
+  await requestPersistentStorage();
+  showView("all");
+  resetActivity();
+}
+async function persist() {
+  if (!state.dataKey || !state.envelope) throw new Error("La bóveda está bloqueada.");
+  const next = await encryptSnapshot(state.dataKey, state.envelope, {
+    schema:1, entries:state.entries, updatedAt:new Date().toISOString()
+  });
+  await setEnvelope(next);
+  state.envelope = next;
+}
+
+$("gate-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  clearError("gate-error");
+  const password = $("master-password").value;
+  const create = !$("confirm-field").classList.contains("hidden");
+  $("gate-submit").disabled = true;
+  $("gate-submit").textContent = create ? "Creando bóveda…" : "Descifrando bóveda…";
+  try {
+    if (create) {
+      if (password.length < 12) throw new Error("La contraseña debe tener al menos 12 caracteres.");
+      if (password !== $("confirm-password").value) throw new Error("Las contraseñas no coinciden.");
+      const result = await createVault(password, {schema:1,entries:[],updatedAt:new Date().toISOString()});
+      state.dataKey = result.dataKey;
+      state.envelope = result.envelope;
+      state.entries = [];
+      await setEnvelope(state.envelope);
+      toast("Bóveda creada y cifrada.");
+    } else {
+      const envelope = await getEnvelope();
+      if (!envelope) throw new Error("No existe una bóveda local.");
+      const result = await unlockVault(password, envelope);
+      state.dataKey = result.dataKey;
+      state.envelope = envelope;
+      state.entries = result.payload.entries;
+      toast("Bóveda desbloqueada.");
+    }
+    await showWorkspace();
+  } catch (error) {
+    resetSession();
+    $("gate-error").textContent = create ? error.message : "No se pudo desbloquear. Comprueba la contraseña o restaura una copia válida.";
+  } finally {
+    $("gate-submit").disabled = false;
+    $("gate-submit").textContent = create ? "Crear bóveda ↗" : "Desbloquear bóveda ↗";
+    clearPasswordFields();
+  }
+});
+
+function addDetailField(container, label, value, options = {}) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "detail-field";
+  const title = document.createElement("label");
+  title.textContent = label;
+  const valueNode = document.createElement("div");
+  valueNode.className = "detail-value";
+  if (options.secret) {
+    valueNode.textContent = "••••••••••••••••";
+    valueNode.dataset.secret = value || "";
+    let revealed = false;
+    const reveal = document.createElement("button");
+    reveal.type = "button";
+    reveal.className = "copy-button";
+    reveal.textContent = "Mostrar";
+    reveal.addEventListener("click", () => {
+      revealed = !revealed;
+      valueNode.textContent = revealed ? valueNode.dataset.secret : "••••••••••••••••";
+      reveal.textContent = revealed ? "Ocultar" : "Mostrar";
+    });
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "copy-button";
+    copy.textContent = "Copiar secreto";
+    copy.addEventListener("click", () => copyValue(value || "", true));
+    const actions = document.createElement("div");
+    actions.className = "detail-actions";
+    actions.append(reveal, copy);
+    wrapper.append(title, valueNode, actions);
+  } else {
+    valueNode.textContent = value || "—";
+    wrapper.append(title, valueNode);
+    if (value && options.copy !== false) {
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "copy-button";
+      copy.textContent = "Copiar";
+      copy.addEventListener("click", () => copyValue(value, false));
+      const actions = document.createElement("div");
+      actions.className = "detail-actions";
+      actions.append(copy);
+      wrapper.append(actions);
+    }
+  }
+  container.append(wrapper);
+}
+
+function openDetail(entry) {
+  state.selectedId = entry.id;
+  $("detail-title").textContent = entry.title;
+  const fields = $("detail-fields");
+  fields.replaceChildren();
+  addDetailField(fields, "Tipo", labels[entry.category] || "Entrada", {copy:false});
+  addDetailField(fields, "Usuario / identificador", entry.username);
+  addDetailField(fields, "Sitio web", entry.url);
+  addDetailField(fields, "Contraseña / secreto", entry.secret, {secret:true});
+  addDetailField(fields, "Notas privadas", entry.notes, {copy:false});
+  $("detail-modal").showModal();
+}
+
+function makeEntryCard(entry) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "entry-card";
+  card.addEventListener("click", () => openDetail(entry));
+  const top = document.createElement("div");
+  top.className = "entry-card-top";
+  const icon = document.createElement("span");
+  icon.className = "entry-icon " + entry.category;
+  icon.textContent = categoryIcon(entry.category);
+  const star = document.createElement("span");
+  star.className = "favorite";
+  star.textContent = entry.favorite ? "★" : "";
+  top.append(icon, star);
+  const title = document.createElement("strong");
+  title.textContent = entry.title;
+  const subtitle = document.createElement("small");
+  subtitle.textContent = entry.username || entry.url || "Sin identificador";
+  const meta = document.createElement("div");
+  meta.className = "entry-card-meta";
+  const kind = document.createElement("span");
+  kind.textContent = (labels[entry.category] || "Entrada").toUpperCase();
+  const modified = document.createElement("span");
+  modified.textContent = new Date(entry.updatedAt).toLocaleDateString();
+  meta.append(kind, modified);
+  card.append(top, title, subtitle, meta);
+  return card;
+}
+
+function renderEntries() {
+  const query = $("search").value.trim().toLocaleLowerCase();
+  let list = state.entries.filter(entry => {
+    const viewMatch = state.view !== "favorites" || entry.favorite;
+    const categoryMatch = !state.category || entry.category === state.category;
+    const queryMatch = [entry.title,entry.username,entry.url,entry.notes].join(" ").toLocaleLowerCase().includes(query);
+    return viewMatch && categoryMatch && queryMatch;
+  });
+  const sort = $("sort").value;
+  list.sort((a,b) => sort === "name" ? a.title.localeCompare(b.title)
+    : sort === "created" ? b.createdAt.localeCompare(a.createdAt) : b.updatedAt.localeCompare(a.updatedAt));
+  const grid = $("entries");
+  grid.replaceChildren(...list.map(makeEntryCard));
+  const noResults = list.length === 0;
+  $("empty").classList.toggle("hidden", !noResults);
+  grid.classList.toggle("hidden", noResults);
+  $("empty-title").textContent = state.entries.length ? "No hay resultados" : "Tu bóveda está lista";
+  $("empty-copy").textContent = state.entries.length ? "Prueba otro término o cambia los filtros." : "Añade tu primera credencial para empezar.";
+  $("empty-add").classList.toggle("hidden", state.entries.length > 0);
+  $("entry-count").textContent = state.entries.length;
+  $("nav-total").textContent = state.entries.length;
+}
+function showView(view, category = "") {
+  state.view = view;
+  state.category = category;
+  const target = ({all:"entries-view",favorites:"entries-view",login:"entries-view",card:"entries-view","secure-note":"entries-view",identity:"entries-view",generator:"generator-view",security:"security-view",settings:"settings-view"})[view] || "entries-view";
+  ["entries-view","generator-view","security-view","settings-view"].forEach(id => $(id).classList.toggle("hidden", id !== target));
+  $("crumb-title").textContent = labels[view] || labels.all;
+  if (target === "entries-view") {
+    $("page-title").textContent = labels[view] || labels.all;
+    $("page-description").textContent = view === "favorites" ? "Tus credenciales favoritas." : "Tus credenciales, organizadas y protegidas.";
+    renderEntries();
+  }
+  document.querySelectorAll(".nav-item").forEach(button => {
+    button.classList.toggle("active", button.dataset.view === view || (category && button.dataset.category === category));
+  });
+  document.querySelectorAll("[data-mobile-view]").forEach(button => button.classList.toggle("active", button.dataset.mobileView === view));
+  $("category-filter").value = category;
+  if (view === "generator") makeGeneratedPassword();
+  if (view === "security") renderSecurity();
+}
+
+function openEntry(entry = null) {
+  $("entry-form").reset();
+  $("entry-id").value = entry?.id || "";
+  $("entry-modal-title").textContent = entry ? "Editar entrada" : "Nueva entrada";
+  $("entry-title").value = entry?.title || "";
+  $("entry-category").value = entry?.category || "login";
+  $("entry-username").value = entry?.username || "";
+  $("entry-url").value = entry?.url || "";
+  $("entry-secret").value = entry?.secret || "";
+  $("entry-notes").value = entry?.notes || "";
+  $("entry-favorite").checked = Boolean(entry?.favorite);
+  $("entry-modal").showModal();
+}
+
+$("entry-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const title = $("entry-title").value.trim();
+  const urlText = $("entry-url").value.trim();
+  if (!title) return;
+  if (urlText) {
+    try {
+      const url = new URL(urlText);
+      if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("URL inválida");
+    } catch { toast("Introduce una dirección válida que comience por https:// o http://."); return; }
+  }
+  const id = $("entry-id").value || crypto.randomUUID();
+  const previous = state.entries.find(item => item.id === id);
+  const entry = {
+    id, title, category:$("entry-category").value, username:$("entry-username").value.trim(),
+    url:urlText, secret:$("entry-secret").value, notes:$("entry-notes").value,
+    favorite:$("entry-favorite").checked, createdAt:previous?.createdAt || new Date().toISOString(),
+    updatedAt:new Date().toISOString()
+  };
+  const index = state.entries.findIndex(item => item.id === id);
+  if (index < 0) state.entries.unshift(entry); else state.entries[index] = entry;
+  try {
+    await persist();
+    $("entry-modal").close();
+    $("search").value = "";
+    showView("all");
+    toast("Entrada guardada y cifrada.");
+  } catch { toast("No se pudo guardar la entrada."); }
+});
+
+$("edit-entry").addEventListener("click", () => {
+  const entry = state.entries.find(item => item.id === state.selectedId);
+  $("detail-modal").close();
+  if (entry) openEntry(entry);
+});
+$("delete-entry").addEventListener("click", async () => {
+  if (!confirm("¿Eliminar esta entrada permanentemente?")) return;
+  state.entries = state.entries.filter(item => item.id !== state.selectedId);
+  try { await persist(); $("detail-modal").close(); renderEntries(); toast("Entrada eliminada."); }
+  catch { toast("No se pudo eliminar la entrada."); }
+});
+
+async function copyValue(value, sensitive) {
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    clearTimeout(state.clipboardTimer);
+    state.clipboardValue = value;
+    if (sensitive) {
+      state.clipboardTimer = setTimeout(async () => {
+        try {
+          const current = await navigator.clipboard.readText();
+          if (current === state.clipboardValue) await navigator.clipboard.writeText("");
+        } catch { /* El permiso de lectura del portapapeles depende del navegador y Android WebView. */ }
+        state.clipboardValue = "";
+      }, 20000);
+      toast("Copiado. Se intentará limpiar en 20 segundos.");
+    } else toast("Copiado al portapapeles.");
+  } catch { toast("El dispositivo no permitió copiar el contenido."); }
+}
+
+function generatorOptions() {
+  return {
+    upper:$("opt-upper").checked, lower:$("opt-lower").checked,
+    numbers:$("opt-numbers").checked, symbols:$("opt-symbols").checked,
+    excludeAmbiguous:!$("opt-ambiguous").checked
+  };
+}
+function makeGeneratedPassword() {
+  try { $("generated").value = generatePassword(Number($("length").value), generatorOptions()); }
+  catch (error) { toast(error.message); }
+}
+$("generate-again").addEventListener("click", makeGeneratedPassword);
+$("length").addEventListener("input", () => { $("length-display").textContent = $("length").value; makeGeneratedPassword(); });
+["opt-upper","opt-lower","opt-numbers","opt-symbols","opt-ambiguous"].forEach(id => $(id).addEventListener("change", makeGeneratedPassword));
+$("copy-generated").addEventListener("click", () => copyValue($("generated").value, false));
+$("save-generated").addEventListener("click", () => { openEntry(); $("entry-secret").value = $("generated").value; });
+$("generate-in-entry").addEventListener("click", () => {
+  $("entry-secret").value = generatePassword(24, {upper:true,lower:true,numbers:true,symbols:true,excludeAmbiguous:true});
+});
+
+function statCard(title, value, description, variant = "") {
+  const card = document.createElement("div");
+  card.className = "stat-card " + variant;
+  const label = document.createElement("span"); label.textContent = title;
+  const number = document.createElement("strong"); number.textContent = value;
+  const note = document.createElement("small"); note.textContent = description;
+  card.append(label, number, note);
+  return card;
+}
+function renderSecurity() {
+  const secrets = new Map();
+  const duplicateIds = new Set();
+  let weak = 0;
+  for (const entry of state.entries) {
+    if (entry.secret && entry.secret.length < 12) weak++;
+    if (entry.secret) {
+      if (secrets.has(entry.secret)) { duplicateIds.add(secrets.get(entry.secret)); duplicateIds.add(entry.id); }
+      else secrets.set(entry.secret, entry.id);
+    }
+  }
+  $("security-summary").replaceChildren(
+    statCard("Credenciales", String(state.entries.length), "guardadas"),
+    statCard("Débiles", String(weak), "menos de 12 caracteres", weak ? "warning" : "good"),
+    statCard("Reutilizadas", String(duplicateIds.size), "entradas afectadas", duplicateIds.size ? "warning" : "good")
+  );
+  const list = $("security-list");
+  list.replaceChildren();
+  for (const entry of state.entries) {
+    const problems = [];
+    if (entry.secret && entry.secret.length < 12) problems.push("Contraseña corta");
+    if (duplicateIds.has(entry.id)) problems.push("Contraseña reutilizada");
+    if (!problems.length) continue;
+    const row = document.createElement("div"); row.className = "security-row";
+    const name = document.createElement("strong"); name.textContent = entry.title;
+    const issue = document.createElement("span"); issue.textContent = problems.join(" · ");
+    const button = document.createElement("button"); button.className = "btn btn-secondary btn-small"; button.textContent = "Revisar";
+    button.addEventListener("click", () => openEntry(entry));
+    row.append(name, issue, button); list.append(row);
+  }
+  if (!weak && !duplicateIds.size) {
+    const message = document.createElement("p"); message.className = "muted";
+    message.textContent = "No se encontraron contraseñas cortas o reutilizadas en las entradas analizadas.";
+    list.append(message);
+  }
+}
+
+async function exportBackup() {
+  if (!state.envelope) return;
+  const blob = new Blob([JSON.stringify(state.envelope)], {type:"application/vnd.vaultis.backup+json"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "VAULTIS-" + new Date().toISOString().slice(0,10) + ".vaultis";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("Copia cifrada exportada.");
+}
+$("export-backup").addEventListener("click", exportBackup);
+
+function chooseRestore(target) {
+  state.restoreTarget = target;
+  $(target === "gate" ? "restore-file-gate" : "restore-file-settings").click();
+}
+$("restore-at-gate").addEventListener("click", () => chooseRestore("gate"));
+$("import-backup").addEventListener("click", () => chooseRestore("settings"));
+["restore-file-gate","restore-file-settings"].forEach(id => {
+  $(id).addEventListener("change", async event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 30 * 1024 * 1024) { toast("La copia supera el tamaño máximo admitido."); return; }
+    try {
+      state.pendingRestore = JSON.parse(await file.text());
+      $("restore-password").value = "";
+      $("restore-modal").showModal();
+    } catch { toast("El archivo no es una copia VAULTIS válida."); }
+  });
+});
+$("restore-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = $("restore-password").value;
+  try {
+    const result = await unlockVault(password, state.pendingRestore);
+    if (state.restoreTarget === "settings" && !confirm("La copia es válida. Reemplazará la bóveda actual. ¿Continuar?")) return;
+    if (state.restoreTarget === "gate" && await getEnvelope() &&
+        !confirm("Esto reemplazará la bóveda local existente. ¿Continuar?")) return;
+    await setEnvelope(state.pendingRestore);
+    state.envelope = state.pendingRestore;
+    state.dataKey = result.dataKey;
+    state.entries = result.payload.entries;
+    state.pendingRestore = null;
+    $("restore-modal").close();
+    clearPasswordFields();
+    if (state.restoreTarget === "gate") await showWorkspace();
+    else { showView("all"); toast("Copia restaurada correctamente."); }
+  } catch {
+    $("restore-error").textContent = "No se pudo descifrar la copia. Revisa la contraseña y el archivo.";
+  }
+});
+
+$("change-password-open").addEventListener("click", () => {
+  $("password-form").reset(); $("password-error").textContent = ""; $("password-modal").showModal();
+});
+$("password-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const oldPassword = $("old-master").value;
+  const newPassword = $("new-master").value;
+  try {
+    if (newPassword.length < 12) throw new Error("La contraseña nueva debe tener al menos 12 caracteres.");
+    if (newPassword !== $("new-master-confirm").value) throw new Error("La confirmación no coincide.");
+    const updated = await changeMasterPassword(state.envelope, oldPassword, newPassword);
+    await setEnvelope(updated);
+    state.envelope = updated;
+    $("password-modal").close();
+    toast("Contraseña maestra actualizada.");
+  } catch (error) {
+    $("password-error").textContent = error.message || "No se pudo cambiar la contraseña.";
+  } finally {
+    clearPasswordFields();
+  }
+});
+
+$("delete-vault").addEventListener("click", async () => {
+  if (!confirm("Se eliminará la bóveda local. Exporta una copia cifrada antes de continuar. ¿Eliminarla?")) return;
+  try {
+    await removeVault();
+    showGate(false);
+    toast("Bóveda eliminada de este dispositivo.");
+  } catch { toast("No se pudo eliminar la bóveda local."); }
+});
+
+function resetActivity() { state.lastActivity = Date.now(); }
+["pointerdown","keydown","touchstart"].forEach(name => document.addEventListener(name, resetActivity, {passive:true}));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) state.hiddenAt = Date.now();
+  else if (state.dataKey && state.hiddenAt && Date.now() - state.hiddenAt > 30000) lockVault();
+  else resetActivity();
+});
+setInterval(() => {
+  if (state.dataKey && Date.now() - state.lastActivity > state.idleMinutes * 60000) lockVault();
+}, 4000);
+
+async function lockVault() {
+  if (!state.dataKey) return;
+  try {
+    if (state.clipboardValue) {
+      const current = await navigator.clipboard.readText();
+      if (current === state.clipboardValue) await navigator.clipboard.writeText("");
+    }
+  } catch {}
+  showGate(true);
+  toast("Bóveda bloqueada.");
+}
+
+$("lock-button").addEventListener("click", lockVault);
+$("mobile-lock").addEventListener("click", lockVault);
+$("auto-lock").addEventListener("change", event => {
+  state.idleMinutes = Number(event.target.value);
+  toast("Bloqueo automático actualizado.");
+});
+$("add-entry").addEventListener("click", () => openEntry());
+$("empty-add").addEventListener("click", () => openEntry());
+$("search").addEventListener("input", renderEntries);
+$("sort").addEventListener("change", renderEntries);
+$("category-filter").addEventListener("change", event => showView(event.target.value || "all", event.target.value || ""));
+document.querySelectorAll(".nav-item[data-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+document.querySelectorAll(".nav-item[data-category]").forEach(button => button.addEventListener("click", () => showView(button.dataset.category, button.dataset.category)));
+document.querySelectorAll("[data-mobile-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.mobileView)));
+document.addEventListener("click", event => {
+  const reveal = event.target.closest("[data-reveal]");
+  if (reveal) {
+    const input = $(reveal.dataset.reveal);
+    input.type = input.type === "password" ? "text" : "password";
+  }
+  const close = event.target.closest("[data-close]");
+  if (close) $(close.dataset.close).close();
+});
+document.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && state.dataKey) {
+    event.preventDefault(); $("search").focus();
+  }
+  if (event.key === "Escape") {
+    ["entry-modal","detail-modal","restore-modal","password-modal"].forEach(id => {
+      if ($(id).open) $(id).close();
+    });
+  }
+});
+
+(async function start() {
+  if (!window.isSecureContext || !crypto?.subtle || !indexedDB) {
+    $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o VAULTIS Android.";
+    $("gate-submit").disabled = true;
+    return;
+  }
+  try {
+    const envelope = await getEnvelope();
+    setGateMode(Boolean(envelope));
+    if (!Capacitor.isNativePlatform() && "serviceWorker" in navigator) {
+      try { await navigator.serviceWorker.register("./sw.js"); } catch {}
+    }
+  } catch {
+    $("gate-error").textContent = "No se pudo acceder al almacenamiento seguro de este dispositivo.";
+    $("gate-submit").disabled = true;
+  }
+})();
