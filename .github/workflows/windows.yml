@@ -2,7 +2,9 @@ name: Build OrionGuard for Windows
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feat/orionguard-native-integrations
   workflow_dispatch:
 
 permissions:
