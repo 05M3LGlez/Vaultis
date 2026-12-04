@@ -335,15 +335,21 @@ $("entry-form").addEventListener("submit", async event => {
     favorite:$("entry-favorite").checked, createdAt:previous?.createdAt || new Date().toISOString(),
     updatedAt:new Date().toISOString()
   };
-  const index = state.entries.findIndex(item => item.id === id);
-  if (index < 0) state.entries.unshift(entry); else state.entries[index] = entry;
+  const previousEntries = state.entries;
+  const nextEntries = [...state.entries];
+  const index = nextEntries.findIndex(item => item.id === id);
+  if (index < 0) nextEntries.unshift(entry); else nextEntries[index] = entry;
+  state.entries = nextEntries;
   try {
     await persist();
     $("entry-modal").close();
     $("search").value = "";
     showView("all");
     toast("Entrada guardada y cifrada.");
-  } catch { toast("No se pudo guardar la entrada."); }
+  } catch {
+    state.entries = previousEntries;
+    toast("No se pudo guardar la entrada. No se han aplicado los cambios.");
+  }
 });
 
 $("edit-entry").addEventListener("click", () => {
@@ -353,9 +359,14 @@ $("edit-entry").addEventListener("click", () => {
 });
 $("delete-entry").addEventListener("click", async () => {
   if (!confirm("¿Eliminar esta entrada permanentemente?")) return;
+  const previousEntries = state.entries;
   state.entries = state.entries.filter(item => item.id !== state.selectedId);
   try { await persist(); $("detail-modal").close(); renderEntries(); toast("Entrada eliminada."); }
-  catch { toast("No se pudo eliminar la entrada."); }
+  catch {
+    state.entries = previousEntries;
+    renderEntries();
+    toast("No se pudo eliminar la entrada. La entrada se ha conservado.");
+  }
 });
 
 async function copyValue(value, sensitive) {
@@ -483,6 +494,7 @@ $("restore-form").addEventListener("submit", async event => {
     if (state.restoreTarget === "settings" && !confirm("La copia es válida. Reemplazará la bóveda actual. ¿Continuar?")) return;
     if (state.restoreTarget === "gate" && await getEnvelope() &&
         !confirm("Esto reemplazará la bóveda local existente. ¿Continuar?")) return;
+    await disableBiometricUnlock().catch(() => {});
     await setEnvelope(state.pendingRestore);
     state.envelope = state.pendingRestore;
     state.dataKey = result.dataKey;
@@ -491,7 +503,11 @@ $("restore-form").addEventListener("submit", async event => {
     $("restore-modal").close();
     clearPasswordFields();
     if (state.restoreTarget === "gate") await showWorkspace();
-    else { showView("all"); toast("Copia restaurada correctamente."); }
+    else {
+      showView("all");
+      await refreshBiometricControls();
+      toast("Copia restaurada correctamente. Vuelve a activar la huella si la necesitas.");
+    }
   } catch {
     $("restore-error").textContent = "No se pudo descifrar la copia. Revisa la contraseña y el archivo.";
   }
@@ -500,18 +516,66 @@ $("restore-form").addEventListener("submit", async event => {
 $("change-password-open").addEventListener("click", () => {
   $("password-form").reset(); $("password-error").textContent = ""; $("password-modal").showModal();
 });
+$("biometric-toggle").addEventListener("click", async () => {
+  if (state.biometricEnabled) {
+    if (!confirm("Se eliminará la credencial de huella guardada en este dispositivo. La contraseña maestra seguirá funcionando. ¿Continuar?")) return;
+    try {
+      await disableBiometricUnlock();
+      await refreshBiometricControls();
+      toast("Desbloqueo con huella desactivado.");
+    } catch { toast("No se pudo desactivar la credencial biométrica."); }
+    return;
+  }
+  if (!state.biometricAvailable) return;
+  $("biometric-form").reset();
+  $("biometric-error").textContent = "";
+  $("biometric-modal").showModal();
+});
+$("biometric-modal").addEventListener("close", () => { $("biometric-master").value = ""; });
+$("biometric-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = $("biometric-master").value;
+  const submit = $("biometric-form").querySelector('[type="submit"]');
+  submit.disabled = true;
+  $("biometric-error").textContent = "";
+  try {
+    if (!state.envelope) throw new Error("La bóveda no está desbloqueada.");
+    await unlockVault(password, state.envelope);
+    await enableBiometricUnlock(password);
+    $("biometric-modal").close();
+    await refreshBiometricControls();
+    toast("Desbloqueo con huella activado.");
+  } catch (error) {
+    $("biometric-error").textContent = error.message || "No se pudo activar el desbloqueo biométrico.";
+  } finally {
+    $("biometric-master").value = "";
+    submit.disabled = false;
+  }
+});
 $("password-form").addEventListener("submit", async event => {
   event.preventDefault();
   const oldPassword = $("old-master").value;
   const newPassword = $("new-master").value;
   try {
-    if (newPassword.length < 12) throw new Error("La contraseña nueva debe tener al menos 12 caracteres.");
+    if (!newPassword.length) throw new Error("La contraseña maestra no puede estar vacía.");
     if (newPassword !== $("new-master-confirm").value) throw new Error("La confirmación no coincide.");
+    const biometricWasEnabled = state.biometricEnabled;
     const updated = await changeMasterPassword(state.envelope, oldPassword, newPassword);
     await setEnvelope(updated);
     state.envelope = updated;
+    let biometricRefreshed = true;
+    if (biometricWasEnabled) {
+      try { await enableBiometricUnlock(newPassword); }
+      catch {
+        biometricRefreshed = false;
+        await disableBiometricUnlock().catch(() => {});
+      }
+    }
     $("password-modal").close();
-    toast("Contraseña maestra actualizada.");
+    await refreshBiometricControls();
+    toast(biometricWasEnabled && !biometricRefreshed
+      ? "Contraseña actualizada. Vuelve a activar la huella."
+      : "Contraseña maestra actualizada.");
   } catch (error) {
     $("password-error").textContent = error.message || "No se pudo cambiar la contraseña.";
   } finally {
@@ -522,6 +586,7 @@ $("password-form").addEventListener("submit", async event => {
 $("delete-vault").addEventListener("click", async () => {
   if (!confirm("Se eliminará la bóveda local. Exporta una copia cifrada antes de continuar. ¿Eliminarla?")) return;
   try {
+    await disableBiometricUnlock().catch(() => {});
     await removeVault();
     showGate(false);
     toast("Bóveda eliminada de este dispositivo.");
@@ -579,7 +644,7 @@ document.addEventListener("keydown", event => {
     event.preventDefault(); $("search").focus();
   }
   if (event.key === "Escape") {
-    ["entry-modal","detail-modal","restore-modal","password-modal"].forEach(id => {
+    ["entry-modal","detail-modal","restore-modal","password-modal","biometric-modal"].forEach(id => {
       if ($(id).open) $(id).close();
     });
   }
