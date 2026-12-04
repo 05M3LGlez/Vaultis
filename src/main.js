@@ -5,12 +5,14 @@ import { generatePassword } from "./password-generator.js";
 import { getBiometricStatus, enableBiometricUnlock, readBiometricMasterPassword, disableBiometricUnlock } from "./biometric.js";
 import { loadPreferences, savePreferences } from "./preferences.js";
 import { analyzePasswordSecurity } from "./security-audit.js";
+import { shouldAutoUnlockBiometric } from "./biometric-flow.js";
 
 const $ = id => document.getElementById(id);
 const state = {
   dataKey: null, envelope: null, entries: [], selectedId: null, view: "all", category: "",
   idleMinutes: loadPreferences().idleMinutes, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
-  pendingRestore: null, restoreTarget: "gate", biometricAvailable: false, biometricEnabled: false
+  pendingRestore: null, restoreTarget: "gate", biometricAvailable: false, biometricEnabled: false,
+  biometricAutoAttempted: false, biometricAttemptInProgress: false
 };
 let toastTimer = 0;
 
@@ -37,10 +39,11 @@ function clearPasswordFields() {
   });
 }
 function setGateMode(hasVault) {
+  state.biometricAutoAttempted = false;
   $("gate-eyebrow").textContent = hasVault ? "BÓVEDA EN ESTE DISPOSITIVO" : "BÓVEDA LOCAL CIFRADA";
   $("gate-title").innerHTML = hasVault ? "Bienvenido,<br><span>de nuevo.</span>" : "Tu privacidad,<br><span>bajo tu control.</span>";
   $("gate-copy").textContent = hasVault
-    ? "Introduce tu contraseña maestra para descifrar la bóveda local."
+    ? "Si activaste la huella, Android solicitará tu autenticación automáticamente. También puedes introducir tu contraseña maestra."
     : "Crea tu bóveda privada. El contenido permanece cifrado en este dispositivo.";
   $("confirm-field").classList.toggle("hidden", hasVault);
   $("master-password").minLength = 1;
@@ -87,16 +90,33 @@ async function refreshBiometricControls(hasVault = true) {
   const toggle = $("biometric-toggle");
   if (statusNode && toggle) {
     statusNode.textContent = status.enabled
-      ? (status.available ? "Activado. La credencial está protegida por la biometría del sistema." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
+      ? (status.available ? "Activado. NERIVA solicitará la huella automáticamente al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
       : (status.available ? "Disponible en este dispositivo. Se pedirá la contraseña maestra para activarlo." : (status.native ? "No hay huella fuerte disponible para aplicaciones." : "Disponible únicamente en la aplicación Android nativa."));
     toggle.textContent = status.enabled ? "Desactivar huella" : "Activar huella";
     toggle.disabled = !status.enabled && !status.available;
   }
+
+  if (shouldAutoUnlockBiometric({
+    hasVault,
+    enabled: status.enabled,
+    available: status.available,
+    unlocked: Boolean(state.dataKey),
+    attempted: state.biometricAutoAttempted,
+    inProgress: state.biometricAttemptInProgress
+  })) {
+    state.biometricAutoAttempted = true;
+    window.setTimeout(() => {
+      if (state.dataKey || $("gate").classList.contains("hidden")) return;
+      void unlockWithBiometric({ automatic: true });
+    }, 300);
+  }
 }
-async function unlockWithBiometric() {
+
+async function unlockWithBiometric({ automatic = false } = {}) {
   const button = $("biometric-unlock");
-  if (button.disabled) return;
-  button.disabled = true;
+  if (state.biometricAttemptInProgress || state.dataKey) return;
+  state.biometricAttemptInProgress = true;
+  if (button) button.disabled = true;
   let masterPassword = "";
   try {
     masterPassword = await readBiometricMasterPassword();
@@ -109,11 +129,14 @@ async function unlockWithBiometric() {
     await showWorkspace();
     toast("Bóveda desbloqueada con huella.");
   } catch {
-    $("gate-error").textContent = "No se pudo desbloquear con huella. Introduce tu contraseña maestra.";
+    $("gate-error").textContent = automatic
+      ? "No se confirmó la huella. Puedes introducir tu contraseña maestra."
+      : "No se pudo desbloquear con huella. Introduce tu contraseña maestra.";
   } finally {
     masterPassword = "";
     clearPasswordFields();
-    button.disabled = false;
+    state.biometricAttemptInProgress = false;
+    if (button) button.disabled = false;
     await refreshBiometricControls(true);
   }
 }

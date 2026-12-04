@@ -2,7 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { AccessControl, NativeBiometric } from "@capgo/capacitor-native-biometric";
 
 const BIOMETRIC_SERVER = "vaultis://local-master-password";
-const BIOMETRIC_USERNAME = "NERIVA_MASTER";
+const BIOMETRIC_USERNAME = "VAULTIS_MASTER";
 
 export async function getBiometricStatus() {
   if (!Capacitor.isNativePlatform()) return { native: false, available: false, enabled: false };
@@ -53,7 +53,7 @@ export async function readBiometricMasterPassword() {
   });
 
   if (
-    credentials.username !== BIOMETRIC_USERNAME ||
+    !["VAULTIS_MASTER", "NERIVA_MASTER"].includes(credentials.username) ||
     typeof credentials.password !== "string" ||
     credentials.password.length === 0
   ) {
