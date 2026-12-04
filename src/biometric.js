@@ -34,7 +34,8 @@ export async function enableBiometricUnlock(masterPassword) {
     username: BIOMETRIC_USERNAME,
     password: masterPassword,
     server: BIOMETRIC_SERVER,
-    accessControl: AccessControl.BIOMETRY_CURRENT_SET
+    accessControl: AccessControl.BIOMETRY_CURRENT_SET,
+    authValidityDuration: 0
   });
 }
 
