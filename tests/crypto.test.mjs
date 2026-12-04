@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { webcrypto } from "node:crypto";
-globalThis.crypto = webcrypto;
-globalThis.btoa ??= value => Buffer.from(value, "binary").toString("base64");
-globalThis.atob ??= value => Buffer.from(value, "base64").toString("binary");
-const { createVault, unlockVault, encryptSnapshot, changeMasterPassword, validateEnvelope } = await import("../src/crypto.js");
+import { createVault, unlockVault, encryptSnapshot, changeMasterPassword, validateEnvelope } from "../src/crypto.js";
 
 test("Argon2id + AES-GCM creates and unlocks a vault", async () => {
   const payload = { schema: 1, entries: [{ id: "1", title: "test", secret: "sensitive-value" }] };
