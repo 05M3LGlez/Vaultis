@@ -1,5 +1,17 @@
 # Changelog
 
+## OrionGuard 0.8.0 — Carbon Premium y controles biométricos ampliados
+
+- Rediseño del panel de ajustes con opciones persistentes de apariencia, acceso, privacidad y recuperación.
+- Cinco temas: Carbon Premium, Obsidiana, Medianoche azul, Bosque profundo y Porcelana clara; incluye tema según el dispositivo.
+- Paleta de acento configurable, fondo técnico de fibra de carbono, modo compacto y reducción de movimiento.
+- Controles funcionales para bloqueo por inactividad, bloqueo en segundo plano, limpieza automática del portapapeles y confirmación de eliminaciones.
+- Desbloqueo Android Clase 3 con credencial ligada a Android Keystore y modo ampliado Clase 2 cuando el dispositivo expone una modalidad compatible.
+- La Clase 2 se marca explícitamente como menos resistente: la verificación de sistema precede a la lectura de una credencial cifrada en almacenamiento nativo, pero no queda vinculada criptográficamente a la clave de Keystore.
+- La Clase 1 de conveniencia no se presenta como disponible para desbloqueo de aplicaciones; no se introduce reconocimiento facial por cámara propio.
+- Se conserva el identificador de la aplicación, la bóveda local, Argon2id, AES-256-GCM y la política OFFLINE-FIRST.
+
+
 ## OrionGuard 0.7.0 — Carbon Green y operación offline prioritaria
 
 - Establecido OFFLINE-FIRST como requisito obligatorio para Android y Windows.
