@@ -12,6 +12,23 @@ test("Argon2id + AES-GCM creates and unlocks a vault", async () => {
   assert.deepEqual(opened.payload, payload);
 });
 
+test("master password accepts a short non-empty value", async () => {
+  const created = await createVault("x", { schema: 1, entries: [] });
+  const opened = await unlockVault("x", created.envelope);
+  assert.deepEqual(opened.payload.entries, []);
+});
+
+test("master password has no artificial 1024-character ceiling", async () => {
+  const longPassword = "A".repeat(2048);
+  const created = await createVault(longPassword, { schema: 1, entries: [{ id: "long", title: "preserved" }] });
+  const opened = await unlockVault(longPassword, created.envelope);
+  assert.equal(opened.payload.entries[0].title, "preserved");
+});
+
+test("empty master password is rejected", async () => {
+  await assert.rejects(() => createVault("", { schema: 1, entries: [] }));
+});
+
 test("wrong master password is rejected", async () => {
   const created = await createVault("a sufficiently long master phrase", { schema: 1, entries: [] });
   await assert.rejects(() => unlockVault("a different master password", created.envelope));
