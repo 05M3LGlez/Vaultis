@@ -10,7 +10,7 @@ function openDatabase() {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("No se pudo abrir el almacenamiento."));
-    request.onblocked = () => reject(new Error("Cierra otras pestañas de VAULTIS e inténtalo de nuevo."));
+    request.onblocked = () => reject(new Error("Cierra otras pestañas de TANSORO e inténtalo de nuevo."));
   });
 }
 
