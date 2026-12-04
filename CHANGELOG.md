@@ -1,3 +1,17 @@
+# Changelog
+
+## OrionGuard 0.6.0 — identidad y nueva experiencia
+
+- Renombrado visual a OrionGuard, conservando identificadores de almacenamiento, biometría y Android para compatibilidad.
+- Nueva paleta B azul grisáceo, azul profundo, marfil y acentos dorados.
+- Temas claro, oscuro y automático.
+- Inicio separado, botón circular para agregar y accesos recientes.
+- Gesto horizontal para abrir el listado de cuentas.
+- Favoritos mediante estrella en cada registro, preservando marcas anteriores.
+- Primer cliente Windows Tauri con empaquetado MSI y NSIS x64.
+- El icono suministrado se usa como origen de iconos Android, PWA y Windows.
+- Se conserva el cifrado local y la compatibilidad con copias anteriores.
+- Windows Hello y proveedores nativos de Passkeys quedan pendientes de integración y pruebas.
 # Registro de cambios
 
 ## 0.5.0 — 4 de diciembre de 2026

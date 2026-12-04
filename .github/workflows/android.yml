@@ -1,4 +1,4 @@
-name: Build TANSORO Android APK
+name: Build OrionGuard Android APK
 
 on:
   push:
@@ -9,12 +9,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: tansoro-android-${{ github.ref }}
+  group: orionguard-android-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   test-and-build:
-    name: Test and package TANSORO for Android
+    name: Test and package OrionGuard for Android
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -36,6 +36,12 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      - name: Generate native app icons
+        run: npx tauri icon public/orionguard-icon.svg --output src-tauri/icons
+
+      - name: Copy icon into the web and Android resources
+        run: cp src-tauri/icons/128x128.png public/orionguard-icon.png
 
       - name: Build web bundle
         run: npm run build
@@ -91,7 +97,7 @@ jobs:
             echo "ERROR: Android signing secrets are incomplete. Configure all four secrets or none."
             exit 1
           fi
-          KEYSTORE_PATH="$RUNNER_TEMP/tansoro-release.jks"
+          KEYSTORE_PATH="$RUNNER_TEMP/orionguard-release.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
@@ -111,7 +117,12 @@ jobs:
           set -euo pipefail
           mkdir -p release
           if [[ "$SIGNING_CONFIGURED" == "true" ]]; then
-            (cd android && chmod +x gradlew && ./gradlew --no-daemon clean assembleRelease)
+            for attempt in 1 2 3; do
+              if (cd android && chmod +x gradlew && ./gradlew --no-daemon --max-workers=2 --no-parallel clean assembleRelease); then break; fi
+              if [[ "$attempt" -eq 3 ]]; then exit 1; fi
+              echo "Gradle dependency resolution failed; retry $attempt/3 after temporary repository throttling."
+              sleep 20
+            done
             UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
             test -s "$UNSIGNED"
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
@@ -119,13 +130,18 @@ jobs:
               --ks-key-alias "$ANDROID_KEY_ALIAS" \
               --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
               --key-pass env:ANDROID_KEY_PASSWORD \
-              --out "release/TANSORO-Android-${GITHUB_RUN_NUMBER}.apk" \
+              --out "release/OrionGuard-Android-${GITHUB_RUN_NUMBER}.apk" \
               "$UNSIGNED"
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "release/TANSORO-Android-${GITHUB_RUN_NUMBER}.apk"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "release/OrionGuard-Android-${GITHUB_RUN_NUMBER}.apk"
             echo "stable" > release/SIGNING.txt
           else
-            (cd android && chmod +x gradlew && ./gradlew --no-daemon clean assembleDebug)
-            cp "android/app/build/outputs/apk/debug/app-debug.apk" "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk"
+            for attempt in 1 2 3; do
+              if (cd android && chmod +x gradlew && ./gradlew --no-daemon --max-workers=2 --no-parallel clean assembleDebug); then break; fi
+              if [[ "$attempt" -eq 3 ]]; then exit 1; fi
+              echo "Gradle dependency resolution failed; retry $attempt/3 after temporary repository throttling."
+              sleep 20
+            done
+            cp "android/app/build/outputs/apk/debug/app-debug.apk" "release/OrionGuard-Android-preview-${GITHUB_RUN_NUMBER}.apk"
             echo "debug-preview" > release/SIGNING.txt
           fi
 
@@ -133,12 +149,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find release -maxdepth 1 -name 'TANSORO-Android-*.apk' -print -quit)"
+          APK="$(find release -maxdepth 1 -name 'OrionGuard-Android-*.apk' -print -quit)"
           test -n "$APK" && test -s "$APK"
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           "$AAPT" dump badging "$APK" | tee /tmp/tansoro-badging.txt
           grep -q "package: name='com.vaultis.app'" /tmp/tansoro-badging.txt
-          grep -q "application-label:'TANSORO'" /tmp/tansoro-badging.txt
+          grep -q "application-label:'OrionGuard'" /tmp/tansoro-badging.txt
           grep -q "targetSdkVersion:'36'" /tmp/tansoro-badging.txt
           if "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"; then
             echo "ERROR: APK still requests INTERNET permission."
@@ -148,14 +164,14 @@ jobs:
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           fi
           sha256sum "$APK" > release/SHA256SUMS.txt
-          echo "Verified TANSORO APK: $APK"
+          echo "Verified OrionGuard APK: $APK"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TANSORO-Android-${{ github.run_number }}
+          name: OrionGuard-Android-${{ github.run_number }}
           path: |
-            release/TANSORO-Android-*.apk
+            release/OrionGuard-Android-*.apk
             release/SHA256SUMS.txt
             release/SIGNING.txt
           if-no-files-found: error
@@ -168,19 +184,19 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$(cat release/SIGNING.txt)" == "stable" ]]; then
-            TAG="v0.5.0-android-signed-${GITHUB_RUN_NUMBER}"
-            TITLE="TANSORO 0.5.0 Android Signed ${GITHUB_RUN_NUMBER}"
+            TAG="v0.6.0-android-signed-${GITHUB_RUN_NUMBER}"
+            TITLE="OrionGuard 0.6.0 Android Signed ${GITHUB_RUN_NUMBER}"
             SIGNING_NOTE="Signed with the configured private release keystore. Future updates must use this exact keystore and alias."
           else
-            TAG="v0.5.0-android-preview-${GITHUB_RUN_NUMBER}"
-            TITLE="TANSORO 0.5.0 Android Preview ${GITHUB_RUN_NUMBER}"
+            TAG="v0.6.0-android-preview-${GITHUB_RUN_NUMBER}"
+            TITLE="OrionGuard 0.6.0 Android Preview ${GITHUB_RUN_NUMBER}"
             SIGNING_NOTE="This preview uses an ephemeral debug signing key. It cannot be used as a stable update identity. Configure the four ANDROID_* GitHub Actions secrets for a persistent release signature."
           fi
-          APK="$(find release -maxdepth 1 -name 'TANSORO-Android-*.apk' -print -quit)"
+          APK="$(find release -maxdepth 1 -name 'OrionGuard-Android-*.apk' -print -quit)"
           cat > release/RELEASE_NOTES.md <<NOTES
-          TANSORO 0.5.0 Android build.
+          OrionGuard 0.6.0 Android build.
 
-          - Display name: TANSORO
+          - Display name: OrionGuard
           - Package: com.vaultis.app (preserved for local-data compatibility)
           - Min SDK: 24 (Android 7.0)
           - Target SDK: 36

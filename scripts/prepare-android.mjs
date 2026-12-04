@@ -26,7 +26,7 @@ manifest = manifest.replace(/<uses-permission\b[^>]*android:name="android\.permi
 manifest = manifest.replace(/<application\b[^>]*>/, tag => {
   let result = setAttribute(tag, "android:allowBackup", "false");
   result = setAttribute(result, "android:usesCleartextTraffic", "false");
-  result = setAttribute(result, "android:label", "TANSORO");
+  result = setAttribute(result, "android:label", "OrionGuard");
   result = setAttribute(result, "android:icon", "@mipmap/ic_launcher");
   result = setAttribute(result, "android:roundIcon", "@mipmap/ic_launcher_round");
   return result;
@@ -56,7 +56,7 @@ if (!Number.isSafeInteger(runNumber) || runNumber < 1) throw new Error("GITHUB_R
 if (!/\bversionCode\s+\d+/.test(gradle)) throw new Error("No se encontró versionCode en app/build.gradle.");
 gradle = gradle.replace(/\bversionCode\s+\d+/, "versionCode " + runNumber);
 if (!/\bversionName\s+["'][^"']+["']/.test(gradle)) throw new Error("No se encontró versionName en app/build.gradle.");
-gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.5.0-preview.' + runNumber + '"');
+gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.6.0-preview.' + runNumber + '"');
 await writeFile(gradlePath, gradle);
 
 await mkdir(dirname(activityPath), { recursive: true });
@@ -67,7 +67,7 @@ const javaSource = [
   "import android.view.WindowManager;",
   "import com.getcapacitor.BridgeActivity;",
   "",
-  "/** Native entry point: blocks screenshots and screen recordings while TANSORO is open. */",
+  "/** Native entry point: blocks screenshots and screen recordings while OrionGuard is open. */",
   "public class MainActivity extends BridgeActivity {",
   "  @Override",
   "  public void onCreate(Bundle savedInstanceState) {",
@@ -80,17 +80,16 @@ const javaSource = [
 await writeFile(activityPath, javaSource);
 
 const res = join(root, "android/app/src/main/res");
-await mkdir(join(res, "drawable"), { recursive: true });
-await mkdir(join(res, "mipmap-anydpi"), { recursive: true });
+const iconBytes = await readFile(join(root, "public/orionguard-icon.png"));
+await mkdir(join(res, "drawable-nodpi"), { recursive: true });
+await mkdir(join(res, "mipmap-nodpi"), { recursive: true });
 await mkdir(join(res, "mipmap-anydpi-v26"), { recursive: true });
 await mkdir(join(res, "values"), { recursive: true });
-const foreground = '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#112C26" android:strokeColor="#287F61" android:strokeWidth="2" android:pathData="M54,8 L88,25 L88,51 C88,73 75,90 54,101 C33,90 20,73 20,51 L20,25 Z"/><path android:fillColor="#00000000" android:strokeColor="#6EE7B7" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,34 L74,34 M54,34 L54,45"/><path android:fillColor="#071712" android:strokeColor="#A5F4D7" android:strokeWidth="2" android:pathData="M54,43 C48,43 44,47 44,53 C44,57 46,60 50,62 L47,75 L61,75 L58,62 C62,60 64,57 64,53 C64,47 60,43 54,43 Z"/></vector>';
-await writeFile(join(res, "drawable/tansoro_launcher_foreground.xml"), foreground);
-await writeFile(join(res, "values/tansoro_colors.xml"), '<resources><color name="tansoro_icon_background">#0B1417</color></resources>');
-const adaptive = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/tansoro_icon_background"/><foreground android:drawable="@drawable/tansoro_launcher_foreground"/></adaptive-icon>';
+await writeFile(join(res, "drawable-nodpi/orionguard_icon.png"), iconBytes);
+await writeFile(join(res, "mipmap-nodpi/ic_launcher.png"), iconBytes);
+await writeFile(join(res, "mipmap-nodpi/ic_launcher_round.png"), iconBytes);
+await writeFile(join(res, "values/orionguard_colors.xml"), '<resources><color name="orionguard_icon_background">#03090F</color></resources>');
+const adaptive = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/orionguard_icon_background"/><foreground android:drawable="@drawable/orionguard_icon"/></adaptive-icon>';
 await writeFile(join(res, "mipmap-anydpi-v26/ic_launcher.xml"), adaptive);
 await writeFile(join(res, "mipmap-anydpi-v26/ic_launcher_round.xml"), adaptive);
-const legacy = '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#0B1417" android:pathData="M0,0h108v108h-108z"/><path android:fillColor="#112C26" android:strokeColor="#287F61" android:strokeWidth="2" android:pathData="M54,8 L88,25 L88,51 C88,73 75,90 54,101 C33,90 20,73 20,51 L20,25 Z"/><path android:fillColor="#00000000" android:strokeColor="#6EE7B7" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,34 L74,34 M54,34 L54,45"/><path android:fillColor="#071712" android:strokeColor="#A5F4D7" android:strokeWidth="2" android:pathData="M54,43 C48,43 44,47 44,53 C44,57 46,60 50,62 L47,75 L61,75 L58,62 C62,60 64,57 64,53 C64,47 60,43 54,43 Z"/></vector>';
-await writeFile(join(res, "mipmap-anydpi/ic_launcher.xml"), legacy);
-await writeFile(join(res, "mipmap-anydpi/ic_launcher_round.xml"), legacy);
-console.log("TANSORO launcher icon generated; INTERFACE 0.5.0; INTERNET removed, backup disabled, FLAG_SECURE enabled, SDK 36.");
+console.log("OrionGuard launcher icon installed; label updated; INTERNET removed, backup disabled, FLAG_SECURE enabled, SDK 36.");

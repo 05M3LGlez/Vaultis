@@ -1,18 +1,11 @@
 {
-  "name": "TANSORO — Gestor de contraseñas",
-  "short_name": "TANSORO",
+  "name": "OrionGuard — Gestor de credenciales",
+  "short_name": "OrionGuard",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f2ec",
-  "theme_color": "#f3f2ec",
-  "description": "Gestor de contraseñas cifrado, privado y offline.",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#F3F0E9",
+  "theme_color": "#F3F0E9",
+  "description": "Bóveda cifrada, privada y offline para cuentas y contraseñas.",
+  "icons": [{"src":"./orionguard-icon.png","sizes":"256x256","type":"image/png","purpose":"any maskable"}]
 }

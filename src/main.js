@@ -9,15 +9,22 @@ import { shouldAutoUnlockBiometric } from "./biometric-flow.js";
 
 const $ = id => document.getElementById(id);
 const state = {
-  dataKey: null, envelope: null, entries: [], selectedId: null, view: "all", category: "",
-  idleMinutes: loadPreferences().idleMinutes, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
+  dataKey: null, envelope: null, entries: [], selectedId: null, view: "home", category: "",
+  idleMinutes: loadPreferences().idleMinutes, theme: loadPreferences().theme, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
   pendingRestore: null, restoreTarget: "gate", biometricAvailable: false, biometricEnabled: false,
   biometricAutoAttempted: false, biometricAttemptInProgress: false
 };
+
+function applyTheme(theme) {
+  state.theme = ["system","light","dark"].includes(theme) ? theme : "system";
+  if (state.theme === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.dataset.theme = state.theme;
+  if ($("theme-select")) $("theme-select").value = state.theme;
+}
 let toastTimer = 0;
 
 const labels = {
-  all:"Inicio", favorites:"Favoritos", login:"Accesos", card:"Tarjetas",
+  home:"Inicio", all:"Todas las cuentas", login:"Accesos", card:"Tarjetas",
   "secure-note":"Notas seguras", identity:"Identidades", generator:"Generador",
   security:"Centro de seguridad", settings:"Ajustes"
 };
@@ -43,7 +50,7 @@ function setGateMode(hasVault) {
   $("gate-eyebrow").textContent = hasVault ? "BÓVEDA EN ESTE DISPOSITIVO" : "BÓVEDA LOCAL CIFRADA";
   $("gate-title").innerHTML = hasVault ? "Bienvenido,<br><span>de nuevo.</span>" : "Tu privacidad,<br><span>bajo tu control.</span>";
   $("gate-copy").textContent = hasVault
-    ? "Si activaste la huella, Android solicitará tu autenticación automáticamente. También puedes introducir tu contraseña maestra."
+    ? "Si activaste la biometría, Android solicitará el rostro o la huella que admita el dispositivo. También puedes introducir tu contraseña maestra."
     : "Crea tu bóveda privada. El contenido permanece cifrado en este dispositivo.";
   $("confirm-field").classList.toggle("hidden", hasVault);
   $("master-password").minLength = 1;
@@ -90,8 +97,8 @@ async function refreshBiometricControls(hasVault = true) {
   const toggle = $("biometric-toggle");
   if (statusNode && toggle) {
     statusNode.textContent = status.enabled
-      ? (status.available ? "Activado. TANSORO solicitará la huella automáticamente al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
-      : (status.available ? "Disponible en este dispositivo. Se pedirá la contraseña maestra para activarlo." : (status.native ? "No hay huella fuerte disponible para aplicaciones." : "Disponible únicamente en la aplicación Android nativa."));
+      ? (status.available ? "Activado. OrionGuard solicitará la huella automáticamente al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
+      : (status.available ? "Disponible en este dispositivo. Se pedirá la contraseña maestra para activarlo." : (status.native ? "No hay biometría fuerte habilitada para aplicaciones en este dispositivo." : "La biometría nativa está disponible en Android; Windows Hello requiere su integración nativa."));
     toggle.textContent = status.enabled ? "Desactivar huella" : "Activar huella";
     toggle.disabled = !status.enabled && !status.available;
   }
@@ -146,7 +153,7 @@ async function showWorkspace() {
   $("gate").classList.add("hidden");
   $("workspace").classList.remove("hidden");
   await requestPersistentStorage();
-  showView("all");
+  showView("home");
   resetActivity();
   await refreshBiometricControls();
 }
@@ -257,23 +264,31 @@ function openDetail(entry) {
 }
 
 function makeEntryCard(entry) {
-  const card = document.createElement("button");
-  card.type = "button";
+  const card = document.createElement("article");
   card.className = "entry-card";
-  card.addEventListener("click", () => openDetail(entry));
-  const top = document.createElement("div");
-  top.className = "entry-card-top";
   const icon = document.createElement("span");
   icon.className = "entry-icon " + entry.category;
   icon.textContent = categoryIcon(entry.category);
-  const star = document.createElement("span");
-  star.className = "favorite";
-  star.textContent = entry.favorite ? "★" : "";
-  top.append(icon, star);
+  const favorite = document.createElement("button");
+  favorite.type = "button";
+  favorite.className = "favorite-toggle" + (entry.favorite ? " is-favorite" : "");
+  favorite.setAttribute("aria-label", entry.favorite ? "Quitar de favoritos" : "Marcar como favorito");
+  favorite.setAttribute("aria-pressed", String(Boolean(entry.favorite)));
+  favorite.title = favorite.getAttribute("aria-label");
+  favorite.textContent = entry.favorite ? "★" : "☆";
+  favorite.addEventListener("click", event => { event.stopPropagation(); void toggleFavorite(entry.id); });
+  const top = document.createElement("div");
+  top.className = "entry-card-top";
+  top.append(icon, favorite);
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "entry-open";
+  open.addEventListener("click", () => openDetail(entry));
   const title = document.createElement("strong");
   title.textContent = entry.title;
   const subtitle = document.createElement("small");
   subtitle.textContent = entry.username || entry.url || "Sin identificador";
+  open.append(title, subtitle);
   const meta = document.createElement("div");
   meta.className = "entry-card-meta";
   const kind = document.createElement("span");
@@ -281,20 +296,75 @@ function makeEntryCard(entry) {
   const modified = document.createElement("span");
   modified.textContent = new Date(entry.updatedAt).toLocaleDateString();
   meta.append(kind, modified);
-  card.append(top, title, subtitle, meta);
+  card.append(top, open, meta);
   return card;
 }
-
+async function toggleFavorite(id) {
+  const previousEntries = state.entries;
+  state.entries = state.entries.map(entry => entry.id === id ? { ...entry, favorite: !entry.favorite, updatedAt: new Date().toISOString() } : entry);
+  try {
+    await persist();
+    renderEntries();
+    renderHome();
+    toast(state.entries.find(entry => entry.id === id)?.favorite ? "Guardado en favoritos." : "Quitado de favoritos.");
+  } catch {
+    state.entries = previousEntries;
+    renderEntries();
+    renderHome();
+    toast("No se pudo actualizar el favorito.");
+  }
+}
+function renderHome() {
+  if (!$("home-total")) return;
+  $("home-total").textContent = String(state.entries.length);
+  const target = $("home-recent");
+  target.replaceChildren();
+  const recent = [...state.entries].sort((a,b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0,4);
+  if (!recent.length) {
+    const empty = document.createElement("div");
+    empty.className = "home-empty";
+    const title = document.createElement("strong");
+    title.textContent = "Tu bóveda está preparada";
+    const hint = document.createElement("span");
+    hint.textContent = "Agrega tu primera cuenta para verla aquí.";
+    empty.append(title, hint);
+    target.append(empty);
+    return;
+  }
+  for (const entry of recent) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "home-recent-row";
+    row.addEventListener("click", () => openDetail(entry));
+    const rowIcon = document.createElement("span");
+    rowIcon.className = "entry-icon " + entry.category;
+    rowIcon.textContent = categoryIcon(entry.category);
+    const copy = document.createElement("span");
+    copy.className = "home-recent-copy";
+    const name = document.createElement("strong");
+    name.textContent = entry.title;
+    const account = document.createElement("small");
+    account.textContent = entry.username || entry.url || "Sin identificador";
+    copy.append(name, account);
+    const star = document.createElement("span");
+    star.className = "home-recent-star";
+    star.textContent = entry.favorite ? "★" : "";
+    const arrow = document.createElement("span");
+    arrow.className = "home-recent-arrow";
+    arrow.textContent = "›";
+    row.append(rowIcon, copy, star, arrow);
+    target.append(row);
+  }
+}
 function renderEntries() {
   const query = $("search").value.trim().toLocaleLowerCase();
   let list = state.entries.filter(entry => {
-    const viewMatch = state.view !== "favorites" || entry.favorite;
     const categoryMatch = !state.category || entry.category === state.category;
     const queryMatch = [entry.title,entry.username,entry.url,entry.notes].join(" ").toLocaleLowerCase().includes(query);
-    return viewMatch && categoryMatch && queryMatch;
+    return categoryMatch && queryMatch;
   });
   const sort = $("sort").value;
-  list.sort((a,b) => sort === "name" ? a.title.localeCompare(b.title)
+  list.sort((a,b) => sort === "name" ? a.title.localeCompare(b.title, "es", { sensitivity:"base" })
     : sort === "created" ? b.createdAt.localeCompare(a.createdAt) : b.updatedAt.localeCompare(a.updatedAt));
   const grid = $("entries");
   grid.replaceChildren(...list.map(makeEntryCard));
@@ -310,23 +380,21 @@ function renderEntries() {
 function showView(view, category = "") {
   state.view = view;
   state.category = category;
-  const target = ({all:"entries-view",favorites:"entries-view",login:"entries-view",card:"entries-view","secure-note":"entries-view",identity:"entries-view",generator:"generator-view",security:"security-view",settings:"settings-view"})[view] || "entries-view";
-  ["entries-view","generator-view","security-view","settings-view"].forEach(id => $(id).classList.toggle("hidden", id !== target));
+  const target = ({home:"home-view",all:"entries-view",login:"entries-view",card:"entries-view","secure-note":"entries-view",identity:"entries-view",generator:"generator-view",security:"security-view",settings:"settings-view"})[view] || "entries-view";
+  ["home-view","entries-view","generator-view","security-view","settings-view"].forEach(id => $(id).classList.toggle("hidden", id !== target));
   $("crumb-title").textContent = labels[view] || labels.all;
+  if (target === "home-view") renderHome();
   if (target === "entries-view") {
-    $("page-title").textContent = labels[view] || labels.all;
-    $("page-description").textContent = view === "favorites" ? "Tus credenciales favoritas." : "Tus credenciales, organizadas y protegidas.";
+    $("page-title").textContent = view === "all" ? "Todas las cuentas" : (labels[view] || labels.all);
+    $("page-description").textContent = "Tus credenciales en una lista ordenada y fácil de recorrer.";
     renderEntries();
   }
-  document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle("active", button.dataset.view === view || (category && button.dataset.category === category));
-  });
+  document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.view === view || (category && button.dataset.category === category)));
   document.querySelectorAll("[data-mobile-view]").forEach(button => button.classList.toggle("active", button.dataset.mobileView === view));
   $("category-filter").value = category;
   if (view === "generator") makeGeneratedPassword();
   if (view === "security") renderSecurity();
 }
-
 function openEntry(entry = null) {
   $("entry-form").reset();
   $("entry-id").value = entry?.id || "";
@@ -337,7 +405,6 @@ function openEntry(entry = null) {
   $("entry-url").value = entry?.url || "";
   $("entry-secret").value = entry?.secret || "";
   $("entry-notes").value = entry?.notes || "";
-  $("entry-favorite").checked = Boolean(entry?.favorite);
   $("entry-modal").showModal();
 }
 
@@ -357,7 +424,7 @@ $("entry-form").addEventListener("submit", async event => {
   const entry = {
     id, title, category:$("entry-category").value, username:$("entry-username").value.trim(),
     url:urlText, secret:$("entry-secret").value, notes:$("entry-notes").value,
-    favorite:$("entry-favorite").checked, createdAt:previous?.createdAt || new Date().toISOString(),
+    favorite:Boolean(previous?.favorite), createdAt:previous?.createdAt || new Date().toISOString(),
     updatedAt:new Date().toISOString()
   };
   const previousEntries = state.entries;
@@ -477,7 +544,7 @@ async function exportBackup() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "TANSORO-" + new Date().toISOString().slice(0,10) + ".tansoro";
+  link.download = "OrionGuard-" + new Date().toISOString().slice(0,10) + ".tansoro";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast("Copia cifrada exportada.");
@@ -500,7 +567,7 @@ $("import-backup").addEventListener("click", () => chooseRestore("settings"));
       state.pendingRestore = JSON.parse(await file.text());
       $("restore-password").value = "";
       $("restore-modal").showModal();
-    } catch { toast("El archivo no es una copia TANSORO válida (también se admiten copias .neriva y .vaultis anteriores)."); }
+    } catch { toast("El archivo no es una copia OrionGuard válida (también se admiten copias .neriva y .vaultis anteriores)."); }
   });
 });
 $("restore-form").addEventListener("submit", async event => {
@@ -638,11 +705,17 @@ $("lock-button").addEventListener("click", lockVault);
 $("mobile-lock").addEventListener("click", lockVault);
 $("auto-lock").addEventListener("change", event => {
   state.idleMinutes = Number(event.target.value);
-  toast(savePreferences({ idleMinutes: state.idleMinutes })
+  toast(savePreferences({ idleMinutes: state.idleMinutes, theme: state.theme })
     ? "Preferencia de bloqueo guardada."
     : "El cambio solo durará esta sesión: no se pudo guardar la preferencia.");
 });
+$("theme-select").addEventListener("change", event => {
+  applyTheme(event.target.value);
+  toast(savePreferences({ idleMinutes: state.idleMinutes, theme: state.theme }) ? "Apariencia guardada." : "No se pudo guardar la apariencia.");
+});
 $("add-entry").addEventListener("click", () => openEntry());
+$("home-add").addEventListener("click", () => openEntry());
+$("home-all").addEventListener("click", () => showView("all"));
 $("empty-add").addEventListener("click", () => openEntry());
 $("search").addEventListener("input", renderEntries);
 $("sort").addEventListener("change", renderEntries);
@@ -650,6 +723,20 @@ $("category-filter").addEventListener("change", event => showView(event.target.v
 document.querySelectorAll(".nav-item[data-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
 document.querySelectorAll(".nav-item[data-category]").forEach(button => button.addEventListener("click", () => showView(button.dataset.category, button.dataset.category)));
 document.querySelectorAll("[data-mobile-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.mobileView)));
+
+let swipeStartX = null;
+$("home-view").addEventListener("touchstart", event => { swipeStartX = event.changedTouches[0]?.clientX ?? null; }, { passive:true });
+$("home-view").addEventListener("touchend", event => {
+  const endX = event.changedTouches[0]?.clientX;
+  if (swipeStartX !== null && Number.isFinite(endX) && swipeStartX - endX > 55) showView("all");
+  swipeStartX = null;
+}, { passive:true });
+$("entries-view").addEventListener("touchstart", event => { swipeStartX = event.changedTouches[0]?.clientX ?? null; }, { passive:true });
+$("entries-view").addEventListener("touchend", event => {
+  const endX = event.changedTouches[0]?.clientX;
+  if (swipeStartX !== null && Number.isFinite(endX) && endX - swipeStartX > 55) showView("home");
+  swipeStartX = null;
+}, { passive:true });
 document.addEventListener("click", event => {
   const reveal = event.target.closest("[data-reveal]");
   if (reveal) {
@@ -672,15 +759,16 @@ document.addEventListener("keydown", event => {
 
 (async function start() {
   $("auto-lock").value = String(state.idleMinutes);
+  applyTheme(state.theme);
   if (!window.isSecureContext || !crypto?.subtle || !indexedDB) {
-    $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o TANSORO Android.";
+    $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o OrionGuard Android.";
     $("gate-submit").disabled = true;
     return;
   }
   try {
     const envelope = await getEnvelope();
     setGateMode(Boolean(envelope));
-    if (!Capacitor.isNativePlatform() && "serviceWorker" in navigator) {
+    if (!Capacitor.isNativePlatform() && !window.__TAURI_INTERNALS__ && "serviceWorker" in navigator) {
       try { await navigator.serviceWorker.register("./sw.js"); } catch {}
     }
   } catch {

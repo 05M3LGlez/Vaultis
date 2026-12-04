@@ -1,8 +1,8 @@
-# TANSORO
+# OrionGuard
 
-**Gestor privado de contraseñas · Android nativo + web offline · Versión 0.5.0**
+**Gestor privado de contraseñas · Android nativo + web offline · Versión 0.6.0**
 
-TANSORO es una bóveda local para credenciales, notas, tarjetas e identidades. Los datos se cifran en este dispositivo. No requiere cuenta, servidor, sincronización en nube, telemetría ni publicidad.
+OrionGuard es una bóveda local para credenciales, notas, tarjetas e identidades. Los datos se cifran en este dispositivo. No requiere cuenta, servidor, sincronización en nube, telemetría ni publicidad.
 
 ## Incluye
 - Alta, edición, búsqueda, categorías y favoritos.
@@ -13,12 +13,12 @@ TANSORO es una bóveda local para credenciales, notas, tarjetas e identidades. L
 - Generador criptográfico de contraseñas.
 - Copia cifrada y restauración.
 - Bloqueo manual y por inactividad.
-- Desbloqueo biométrico nativo mediante Android Keystore; la contraseña maestra sigue disponible como respaldo.
+- Desbloqueo biométrico nativo de Android mediante el autenticador seguro del dispositivo (rostro o huella, cuando esté disponible); la contraseña maestra sigue disponible como respaldo.
 - Contraseña maestra sin límites artificiales de longitud; únicamente se exige que no esté vacía.
 - PWA offline e instalador Android generado por GitHub Actions.
 
-## TANSORO 0.5.0
-- Interfaz marfil, verde bosque y matices cobre, con contraste suave, tipografía editorial y controles de lectura cómoda.
+## OrionGuard 0.6.0
+- Interfaz marfil, azul grisáceo, azul profundo y detalles dorados, con contraste suave, tipografía editorial y controles de lectura cómoda.
 - Navegación y ajustes reorganizados para reducir ruido visual; paneles más planos y jerarquía consistente en móvil y escritorio.
 - Identidad visual e iconos PWA y nativos para Android.
 - Extensión de copia `.tansoro`; restauración compatible con archivos `.neriva` y `.vaultis` anteriores.
@@ -77,3 +77,21 @@ Descargas: https://github.com/05M3LGlez/Vaultis/releases
 Lee [SECURITY.md](SECURITY.md). Esta versión sigue siendo una preview técnica, no una certificación ni una auditoría independiente. No existe una clave de recuperación separada: si pierdes la contraseña maestra y no queda una sesión abierta, la bóveda no se puede recuperar. Exporta copias cifradas y prueba su restauración.
 
 Pendiente: autorrelleno Android, passkeys, TOTP, importación avanzada, recuperación independiente, multi-bóveda, adjuntos cifrados, historial y auditoría externa.
+
+
+## OrionGuard 0.6.0 — escritorio y experiencia renovada
+
+- Paleta B, tema claro/oscuro/automático, inicio independiente y botón circular para agregar.
+- Navegación horizontal desde Inicio al listado de cuentas; favoritos con estrella por registro.
+- Windows: compilación Tauri MSI y NSIS EXE x64. Las bóvedas Windows quedan en el perfil local de WebView2 y no sincronizan automáticamente con Android.
+- Android: autenticación biométrica fuerte nativa de Android, según hardware y nivel de biometría disponible. No se solicita permiso de cámara ni se implementa reconocimiento facial propio.
+
+### Integraciones nativas pendientes
+
+Windows Hello aún no está conectado a la bóveda; en Windows se usa contraseña maestra. El proveedor Android Credential Manager/Autofill y el proveedor Passkeys de Windows necesitan servicios nativos independientes, activación del usuario y pruebas reales. No están habilitados en esta versión.
+
+### Instaladores
+
+La primera compilación genera Windows x64 MSI y NSIS EXE. No están firmados con un certificado comercial de editor, por lo que SmartScreen puede mostrar una advertencia.
+
+La firma persistente de Android depende de los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. Sin ellos se crea una preview debug, no una actualización firmada estable.

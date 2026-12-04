@@ -1,0 +1,81 @@
+name: Build OrionGuard for Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: orionguard-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Windows x64 MSI and NSIS
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check source
+        run: npm run check
+
+      - name: Run tests
+        run: npm test
+
+      - name: Generate native app icons
+        run: npx tauri icon public/orionguard-icon.svg --output src-tauri/icons
+
+      - name: Copy icon into the web bundle
+        run: Copy-Item src-tauri/icons/128x128.png public/orionguard-icon.png
+
+      - name: Build Windows desktop installers
+        run: npm run tauri:build
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrionGuard-Windows-x64-${{ github.run_number }}
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Windows pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path "src-tauri/target/release/bundle" -Recurse -File | Where-Object { $_.Extension -in @(".msi", ".exe") }
+          if (-not $files -or $files.Count -lt 2) { throw "No se encontraron los dos instaladores de Windows esperados." }
+          $tag = "v0.6.0-windows-preview-$env:GITHUB_RUN_NUMBER"
+          $title = "OrionGuard 0.6.0 Windows Preview $env:GITHUB_RUN_NUMBER"
+          $notes = @"
+          OrionGuard 0.6.0 para Windows x64.
+          Instaladores MSI y NSIS (EXE).
+          La bóveda sigue siendo local y cifrada. Los datos guardados por la versión de Windows residen en el perfil de WebView2 de ese equipo; no se sincronizan automáticamente con Android.
+          Windows Hello y el proveedor de passkeys de Windows aún requieren integración nativa y no están habilitados en esta compilación.
+          El instalador no está firmado con un certificado comercial de editor.
+          "@
+          gh release create $tag --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease $files.FullName

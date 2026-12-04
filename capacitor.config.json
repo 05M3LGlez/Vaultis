@@ -1,6 +1,6 @@
 {
   "appId": "com.vaultis.app",
-  "appName": "TANSORO",
+  "appName": "OrionGuard",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "android": { "allowMixedContent": false },
