@@ -1,97 +1,69 @@
 # OrionGuard
 
-**Gestor privado de contraseñas · Android nativo + web offline · Versión 0.6.0**
+**Gestor privado de credenciales · Android + Windows · Versión 0.7.0 · Offline-first**
 
-OrionGuard es una bóveda local para credenciales, notas, tarjetas e identidades. Los datos se cifran en este dispositivo. No requiere cuenta, servidor, sincronización en nube, telemetría ni publicidad.
+OrionGuard es una bóveda local cifrada. Las funciones que operan sobre la bóveda están diseñadas para ejecutarse sin Internet, sin cuenta, sin telemetría y sin publicidad. La conexión no es necesaria para crear, desbloquear, consultar o modificar los datos locales.
 
-## Incluye
-- Alta, edición, búsqueda, categorías y favoritos.
-- Argon2id v1.3 para derivación de clave: 64 MiB, 3 iteraciones, paralelismo 1.
-- Clave de datos aleatoria de 256 bits, separada de la contraseña maestra y protegida con AES-256-GCM.
-- Cifrado AES-256-GCM, nonces aleatorios y AAD ligado al identificador de la bóveda.
-- Cambio de contraseña maestra sin volver a cifrar todas las entradas.
+## Funciones locales incluidas
+
+- Alta, edición, búsqueda, categorías, favoritos y eliminación de credenciales.
+- Argon2id v1.3 para derivación de clave (64 MiB, 3 iteraciones, paralelismo 1).
+- Clave de datos aleatoria de 256 bits, separada de la contraseña maestra y envuelta con AES-256-GCM.
+- Cifrado autenticado AES-256-GCM con nonce aleatorio y AAD ligado al identificador de la bóveda.
 - Generador criptográfico de contraseñas.
-- Copia cifrada y restauración.
+- Análisis local de contraseñas cortas y reutilizadas; el análisis no consulta servicios de filtraciones externas.
 - Bloqueo manual y por inactividad.
-- Desbloqueo biométrico nativo de Android mediante el autenticador seguro del dispositivo (rostro o huella, cuando esté disponible); la contraseña maestra sigue disponible como respaldo.
-- Contraseña maestra sin límites artificiales de longitud; únicamente se exige que no esté vacía.
-- PWA offline e instalador Android generado por GitHub Actions.
+- Desbloqueo biométrico nativo Android con la biometría fuerte admitida por el dispositivo; contraseña maestra como alternativa.
+- Exportación y restauración de copias cifradas compatibles con extensiones `.tansoro`, `.neriva` y `.vaultis`.
+- Interfaz Carbon Weave / Forest Green, tema oscuro predeterminado y tema claro opcional.
 
-## OrionGuard 0.6.0
-- Interfaz marfil, azul grisáceo, azul profundo y detalles dorados, con contraste suave, tipografía editorial y controles de lectura cómoda.
-- Navegación y ajustes reorganizados para reducir ruido visual; paneles más planos y jerarquía consistente en móvil y escritorio.
-- Identidad visual e iconos PWA y nativos para Android.
-- Extensión de copia `.tansoro`; restauración compatible con archivos `.neriva` y `.vaultis` anteriores.
-- Identificador Android `com.vaultis.app`, formato criptográfico e identificadores internos de almacenamiento/biometría conservados.
-- Sin cambios a algoritmos criptográficos, datos ni flujo biométrico.
+## Requisito OFFLINE-FIRST
 
-## Firma Android persistente
+### Android
+La aplicación nativa empaqueta la interfaz, el código, las dependencias y el módulo Argon2id/WASM dentro del APK. El workflow elimina y verifica la ausencia del permiso `android.permission.INTERNET`. Por tanto, el funcionamiento local de la bóveda no depende de un servidor.
 
-El workflow admite una clave privada de distribución almacenada exclusivamente en GitHub Actions Secrets. Configura estos cuatro secretos en la configuración del repositorio:
+### Windows
+Los instaladores Tauri empaquetan la interfaz y las dependencias con la aplicación. La política CSP restringe recursos y conexiones al origen local. La bóveda se conserva en el perfil local del WebView2 de ese equipo.
 
-- `ANDROID_KEYSTORE_BASE64`: archivo JKS/PKCS12 codificado en Base64.
-- `ANDROID_KEYSTORE_PASSWORD`: contraseña del almacén.
-- `ANDROID_KEY_ALIAS`: alias de la clave.
-- `ANDROID_KEY_PASSWORD`: contraseña de la clave privada.
+### PWA instalada
+En la primera instalación o actualización, el navegador debe descargar la aplicación desde un origen HTTPS. Durante la instalación, el Service Worker precarga todos los archivos construidos por Vite (HTML, JavaScript, CSS, WASM, iconos, fuentes y demás recursos locales). Cuando la instalación y el precache terminan, la aplicación puede abrirse y utilizarse sin conexión.
 
-Si están configurados los cuatro, el workflow construye un APK release sin depuración y lo firma con esa clave. Si no hay ninguno, genera una preview debug. Si falta alguno, el workflow falla deliberadamente para no publicar accidentalmente una APK con una firma distinta.
+### Transferencia entre Android y Windows
+Las copias cifradas pueden exportarse en un dispositivo y transferirse físicamente (USB, tarjeta SD, Bluetooth u otro medio local disponible) para restaurarlas en el otro, sin nube. La sincronización automática por LAN o por servidor remoto **no está incluida en 0.7.0**.
 
-### Crear el keystore una sola vez
+## Lo que requiere conexión o integración adicional
 
-En un equipo de confianza con JDK instalado:
+- Iniciar sesión en páginas o servicios de terceros sigue dependiendo de la red de esos servicios.
+- Sincronización automática entre dispositivos y sincronización remota no están habilitadas en esta versión.
+- La integración como proveedor Android Autofill/Credential Manager y el proveedor de Passkeys de Windows siguen pendientes.
+- Windows Hello no está conectado todavía a la bóveda. El desbloqueo biométrico nativo disponible en este release es Android y depende del hardware y de la biometría fuerte expuesta por el sistema.
+- La restauración desde una copia cifrada requiere la contraseña maestra correcta.
 
-    keytool -genkeypair -v -keystore tansoro-release.jks -alias tansoro -keyalg RSA -keysize 3072 -validity 10000
+## Seguridad y recuperación
 
-Guarda el archivo `tansoro-release.jks` y sus contraseñas en dos ubicaciones seguras independientes. No lo subas al repositorio, no lo envíes por chat y no lo pierdas: futuras actualizaciones Android deben firmarse con la misma clave.
+La bóveda local no envía contraseñas al servidor. Mantén al menos una copia cifrada en un medio separado y comprueba periódicamente que puedes restaurarla. No existe una clave maestra de recuperación independiente en 0.7.0: perder la contraseña maestra y todas las sesiones desbloqueadas puede hacer irrecuperables los datos.
 
-En PowerShell, convierte el archivo a Base64:
+Esta versión es una entrega técnica; no equivale a una auditoría criptográfica independiente ni a una certificación de seguridad.
 
-    [Convert]::ToBase64String([IO.File]::ReadAllBytes("tansoro-release.jks"))
+## Desarrollo y pruebas
 
-Copia el resultado directamente al secreto `ANDROID_KEYSTORE_BASE64`; crea los otros tres secretos con los valores correspondientes. No introduzcas esos valores en código, Issues, commits ni conversaciones.
+Requisitos: Node.js 22.12 o superior, JDK 21 y Android SDK API 36 para Android; Rust estable y herramientas de Windows para instaladores MSI/NSIS.
 
-El workflow valida el almacén y el alias antes de compilar. El archivo APK resultante se verifica con `apksigner`, se comprueba el identificador, nombre, SDK y permisos, y se publica junto con SHA-256.
+```bash
+npm install
+npm run check
+npm test
+npm run build
+```
 
-**Importante:** la clave debe generarse y conservarse por el propietario. No es posible convertir una APK ya firmada con una clave debug en una actualización compatible con esa firma. Antes de migrar desde una instalación preview, exporta y verifica una copia cifrada. La firma persistente solo protege las actualizaciones futuras desde la primera instalación hecha con esa misma clave.
+El build genera automáticamente `dist/offline-assets.json` con todos los recursos incluidos y verifica que cada ruta esté empaquetada. El Service Worker utiliza ese manifiesto para precargar el conjunto completo antes de activar el modo offline.
 
-## Instalador Android y desarrollo
-El workflow ejecuta pruebas, construye la web, genera recursos nativos, compila Android, verifica el APK y publica el artefacto y checksum. Requisitos locales: Node.js 22.12+, JDK 21 y Android SDK API 36.
+Para Android, GitHub Actions genera el proyecto Capacitor, elimina el permiso INTERNET, comprueba el manifiesto final del APK y publica el artefacto. Para actualizaciones estables, configura los cuatro secretos de firma `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. Debe conservarse exactamente el mismo keystore para futuras actualizaciones instalables sobre la versión anterior. Si no hay secretos, CI produce una preview firmada con clave debug, que no puede actualizar de forma directa una instalación release firmada con otra clave.
 
-    npm install
-    npm run check
-    npm test
-    npm run dev
-
-Para Android:
-
-    npm run build
-    npm run android:add
-    node scripts/prepare-android.mjs
-    npx cap sync android
-    cd android
-    ./gradlew assembleDebug
+Para Windows, GitHub Actions publica instaladores MSI y NSIS EXE x64. No están firmados con certificado comercial de editor.
 
 Descargas: https://github.com/05M3LGlez/Vaultis/releases
 
-## Seguridad y limitaciones
-Lee [SECURITY.md](SECURITY.md). Esta versión sigue siendo una preview técnica, no una certificación ni una auditoría independiente. No existe una clave de recuperación separada: si pierdes la contraseña maestra y no queda una sesión abierta, la bóveda no se puede recuperar. Exporta copias cifradas y prueba su restauración.
+## Alcance posterior
 
-Pendiente: autorrelleno Android, passkeys, TOTP, importación avanzada, recuperación independiente, multi-bóveda, adjuntos cifrados, historial y auditoría externa.
-
-
-## OrionGuard 0.6.0 — escritorio y experiencia renovada
-
-- Paleta B, tema claro/oscuro/automático, inicio independiente y botón circular para agregar.
-- Navegación horizontal desde Inicio al listado de cuentas; favoritos con estrella por registro.
-- Windows: compilación Tauri MSI y NSIS EXE x64. Las bóvedas Windows quedan en el perfil local de WebView2 y no sincronizan automáticamente con Android.
-- Android: autenticación biométrica fuerte nativa de Android, según hardware y nivel de biometría disponible. No se solicita permiso de cámara ni se implementa reconocimiento facial propio.
-
-### Integraciones nativas pendientes
-
-Windows Hello aún no está conectado a la bóveda; en Windows se usa contraseña maestra. El proveedor Android Credential Manager/Autofill y el proveedor Passkeys de Windows necesitan servicios nativos independientes, activación del usuario y pruebas reales. No están habilitados en esta versión.
-
-### Instaladores
-
-La primera compilación genera Windows x64 MSI y NSIS EXE. No están firmados con un certificado comercial de editor, por lo que SmartScreen puede mostrar una advertencia.
-
-La firma persistente de Android depende de los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`. Sin ellos se crea una preview debug, no una actualización firmada estable.
+Autofill nativo, Passkeys/proveedor de credenciales del sistema, Windows Hello, sincronización directa Android–Windows por red local, sincronización remota cifrada, recuperación independiente de la contraseña maestra, TOTP, adjuntos cifrados y auditoría externa quedan como hitos separados. No se presentan como funciones disponibles en 0.7.0.
