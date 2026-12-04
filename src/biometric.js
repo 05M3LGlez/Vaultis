@@ -31,7 +31,7 @@ export async function getBiometricStatus() {
 
   try {
     const [availability, strongSaved, extendedSaved] = await Promise.all([
-      NativeBiometric.isAvailable({ useFallback: false, preferMultipleBiometryType: true }),
+      NativeBiometric.isAvailable({ useFallback: false }),
       NativeBiometric.isCredentialsSaved({ server: STRONG_SERVER }),
       NativeBiometric.isCredentialsSaved({ server: EXTENDED_SERVER })
     ]);
