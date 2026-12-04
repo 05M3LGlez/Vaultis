@@ -22,7 +22,6 @@ manifest = manifest.replace(/<uses-permission\b[^>]*android:name="android\.permi
 manifest = manifest.replace(/<application\b[^>]*>/, tag => {
   let result = setAttribute(tag, "android:allowBackup", "false");
   result = setAttribute(result, "android:usesCleartextTraffic", "false");
-  result = setAttribute(result, "android:fullBackupContent", "false");
   return result;
 });
 if (!manifest.includes('xmlns:tools="http://schemas.android.com/tools"')) {
