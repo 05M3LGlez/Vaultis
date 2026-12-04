@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Próxima mejora técnica — firma Android estable
+- El workflow admite firma release persistente mediante secretos privados de GitHub Actions.
+- Si falta algún secreto, conserva el canal preview debug y lo identifica correctamente.
+- Verifica firma APK, certificado público, identidad del paquete y permisos antes de publicar.
+
+
 ## 0.5.0 — 4 de diciembre de 2026
 - Nueva paleta cálida: marfil, verde bosque y acentos cobre discretos.
 - Rediseño completo y unificado de la hoja de estilos; se eliminan capas duplicadas de estilos de versiones anteriores.
