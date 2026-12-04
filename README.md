@@ -18,35 +18,51 @@ TANSORO es una bóveda local para credenciales, notas, tarjetas e identidades. L
 - PWA offline e instalador Android generado por GitHub Actions.
 
 ## TANSORO 0.5.0
-- Nueva interfaz de tonos marfil, verde bosque y matices cobre, con contraste suave, tipografía editorial y controles de lectura cómoda.
+- Interfaz marfil, verde bosque y matices cobre, con contraste suave, tipografía editorial y controles de lectura cómoda.
 - Navegación y ajustes reorganizados para reducir ruido visual; paneles más planos y jerarquía consistente en móvil y escritorio.
-- Nueva identidad visual e iconos PWA y nativos para Android.
-- Nueva marca en pantalla, ajustes, desbloqueo biométrico y exportaciones.
-- Nueva extensión de copia `.tansoro`; la restauración sigue admitiendo archivos `.neriva` y `.vaultis` anteriores.
-- El identificador Android `com.vaultis.app`, el formato criptográfico histórico y los identificadores internos de almacenamiento/biometría se conservan para proteger compatibilidad con instalaciones y bóvedas existentes. No se modificaron algoritmos criptográficos, datos ni flujo biométrico.
-- Navegación, biometría, modo offline y lógica criptográfica se mantienen.
+- Identidad visual e iconos PWA y nativos para Android.
+- Extensión de copia `.tansoro`; restauración compatible con archivos `.neriva` y `.vaultis` anteriores.
+- Identificador Android `com.vaultis.app`, formato criptográfico e identificadores internos de almacenamiento/biometría conservados.
+- Sin cambios a algoritmos criptográficos, datos ni flujo biométrico.
 
-## Instalador Android
-Cada push a `main` ejecuta `.github/workflows/android.yml`:
-1. Comprueba sintaxis JavaScript y ejecuta pruebas automatizadas.
-2. Construye la interfaz web y genera el proyecto Android con Capacitor.
-3. Aplica permisos mínimos, deshabilita Android Auto Backup y activa FLAG_SECURE.
-4. Genera iconos adaptativos y de compatibilidad para el lanzador.
-5. Compila APK para Android 7.0+ (API 24) y target API 36.
-6. Verifica identificador, nombre de aplicación, SDK y permisos.
-7. Publica APK y SHA-256 en GitHub Actions y como pre-release.
+## Firma Android persistente
 
-Descargas: https://github.com/05M3LGlez/Vaultis/releases
+El workflow admite una clave privada de distribución almacenada exclusivamente en GitHub Actions Secrets. Configura estos cuatro secretos en la configuración del repositorio:
 
-## Desarrollo
-Requisitos: Node.js 22.12+, JDK 21 y Android SDK API 36.
+- `ANDROID_KEYSTORE_BASE64`: archivo JKS/PKCS12 codificado en Base64.
+- `ANDROID_KEYSTORE_PASSWORD`: contraseña del almacén.
+- `ANDROID_KEY_ALIAS`: alias de la clave.
+- `ANDROID_KEY_PASSWORD`: contraseña de la clave privada.
+
+Si están configurados los cuatro, el workflow construye un APK release sin depuración y lo firma con esa clave. Si no hay ninguno, genera una preview debug. Si falta alguno, el workflow falla deliberadamente para no publicar accidentalmente una APK con una firma distinta.
+
+### Crear el keystore una sola vez
+
+En un equipo de confianza con JDK instalado:
+
+    keytool -genkeypair -v -keystore tansoro-release.jks -alias tansoro -keyalg RSA -keysize 3072 -validity 10000
+
+Guarda el archivo `tansoro-release.jks` y sus contraseñas en dos ubicaciones seguras independientes. No lo subas al repositorio, no lo envíes por chat y no lo pierdas: futuras actualizaciones Android deben firmarse con la misma clave.
+
+En PowerShell, convierte el archivo a Base64:
+
+    [Convert]::ToBase64String([IO.File]::ReadAllBytes("tansoro-release.jks"))
+
+Copia el resultado directamente al secreto `ANDROID_KEYSTORE_BASE64`; crea los otros tres secretos con los valores correspondientes. No introduzcas esos valores en código, Issues, commits ni conversaciones.
+
+El workflow valida el almacén y el alias antes de compilar. El archivo APK resultante se verifica con `apksigner`, se comprueba el identificador, nombre, SDK y permisos, y se publica junto con SHA-256.
+
+**Importante:** la clave debe generarse y conservarse por el propietario. No es posible convertir una APK ya firmada con una clave debug en una actualización compatible con esa firma. Antes de migrar desde una instalación preview, exporta y verifica una copia cifrada. La firma persistente solo protege las actualizaciones futuras desde la primera instalación hecha con esa misma clave.
+
+## Instalador Android y desarrollo
+El workflow ejecuta pruebas, construye la web, genera recursos nativos, compila Android, verifica el APK y publica el artefacto y checksum. Requisitos locales: Node.js 22.12+, JDK 21 y Android SDK API 36.
 
     npm install
     npm run check
     npm test
     npm run dev
 
-Para compilar Android:
+Para Android:
 
     npm run build
     npm run android:add
@@ -55,9 +71,9 @@ Para compilar Android:
     cd android
     ./gradlew assembleDebug
 
-## Seguridad y limitaciones
-Lee [SECURITY.md](SECURITY.md). Esta versión es una preview técnica, no una certificación ni una auditoría independiente. No existe una clave de recuperación separada: si pierdes la contraseña maestra y no queda una sesión abierta, la bóveda no se puede recuperar. Exporta copias cifradas y prueba su restauración.
+Descargas: https://github.com/05M3LGlez/Vaultis/releases
 
-El CI genera una APK con clave debug efímera; es instalable, pero no ofrece una identidad de firma estable para actualizaciones. Una compilación firmada con otra clave puede exigir desinstalar la versión anterior y eliminar sus datos locales. La firma de distribución estable requiere configurar un keystore privado en GitHub Actions Secrets.
+## Seguridad y limitaciones
+Lee [SECURITY.md](SECURITY.md). Esta versión sigue siendo una preview técnica, no una certificación ni una auditoría independiente. No existe una clave de recuperación separada: si pierdes la contraseña maestra y no queda una sesión abierta, la bóveda no se puede recuperar. Exporta copias cifradas y prueba su restauración.
 
 Pendiente: autorrelleno Android, passkeys, TOTP, importación avanzada, recuperación independiente, multi-bóveda, adjuntos cifrados, historial y auditoría externa.

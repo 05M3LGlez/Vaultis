@@ -67,45 +67,118 @@ jobs:
           node scripts/prepare-android.mjs
           npx cap sync android
 
-      - name: Build installable APK
-        working-directory: android
+      - name: Configure stable Android signing
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon clean assembleDebug
+          set -euo pipefail
+          values=("$ANDROID_KEYSTORE_BASE64" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD")
+          configured=0
+          for value in "${values[@]}"; do
+            if [[ -n "$value" ]]; then configured=$((configured + 1)); fi
+          done
+          if [[ "$configured" -eq 0 ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "No release keystore configured; creating a debug-signed preview."
+            exit 0
+          fi
+          if [[ "$configured" -ne 4 ]]; then
+            echo "ERROR: Android signing secrets are incomplete. Configure all four secrets or none."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/tansoro-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          echo "store_path=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
+          echo "Stable release keystore found and alias verified."
+
+      - name: Build Android APK
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SIGNING_CONFIGURED: ${{ steps.signing.outputs.configured }}
+          KEYSTORE_PATH: ${{ steps.signing.outputs.store_path }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          if [[ "$SIGNING_CONFIGURED" == "true" ]]; then
+            (cd android && chmod +x gradlew && ./gradlew --no-daemon clean assembleRelease)
+            UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+            test -s "$UNSIGNED"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+              --ks "$KEYSTORE_PATH" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --key-pass env:ANDROID_KEY_PASSWORD \
+              --out "release/TANSORO-Android-${GITHUB_RUN_NUMBER}.apk" \
+              "$UNSIGNED"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "release/TANSORO-Android-${GITHUB_RUN_NUMBER}.apk"
+            echo "stable" > release/SIGNING.txt
+          else
+            (cd android && chmod +x gradlew && ./gradlew --no-daemon clean assembleDebug)
+            cp "android/app/build/outputs/apk/debug/app-debug.apk" "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk"
+            echo "debug-preview" > release/SIGNING.txt
+          fi
 
       - name: Verify APK, package id, label, SDK and permissions
+        shell: bash
         run: |
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
+          set -euo pipefail
+          APK="$(find release -maxdepth 1 -name 'TANSORO-Android-*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           "$AAPT" dump badging "$APK" | tee /tmp/tansoro-badging.txt
-          grep -q "com.vaultis.app" /tmp/tansoro-badging.txt
+          grep -q "package: name='com.vaultis.app'" /tmp/tansoro-badging.txt
           grep -q "application-label:'TANSORO'" /tmp/tansoro-badging.txt
           grep -q "targetSdkVersion:'36'" /tmp/tansoro-badging.txt
           if "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"; then
             echo "ERROR: APK still requests INTERNET permission."
             exit 1
           fi
-          mkdir -p release
-          cp "$APK" "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk"
-          sha256sum "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk" > release/SHA256SUMS.txt
+          if [[ "$(cat release/SIGNING.txt)" == "stable" ]]; then
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          fi
+          sha256sum "$APK" > release/SHA256SUMS.txt
+          echo "Verified TANSORO APK: $APK"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TANSORO-Android-preview-${{ github.run_number }}
+          name: TANSORO-Android-${{ github.run_number }}
           path: |
-            release/TANSORO-Android-preview-${{ github.run_number }}.apk
+            release/TANSORO-Android-*.apk
             release/SHA256SUMS.txt
+            release/SIGNING.txt
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
         run: |
-          cat > release/RELEASE_NOTES.md <<'NOTES'
-          Installable native Android preview for TANSORO 0.5.0.
+          set -euo pipefail
+          if [[ "$(cat release/SIGNING.txt)" == "stable" ]]; then
+            TAG="v0.5.0-android-signed-${GITHUB_RUN_NUMBER}"
+            TITLE="TANSORO 0.5.0 Android Signed ${GITHUB_RUN_NUMBER}"
+            SIGNING_NOTE="Signed with the configured private release keystore. Future updates must use this exact keystore and alias."
+          else
+            TAG="v0.5.0-android-preview-${GITHUB_RUN_NUMBER}"
+            TITLE="TANSORO 0.5.0 Android Preview ${GITHUB_RUN_NUMBER}"
+            SIGNING_NOTE="This preview uses an ephemeral debug signing key. It cannot be used as a stable update identity. Configure the four ANDROID_* GitHub Actions secrets for a persistent release signature."
+          fi
+          APK="$(find release -maxdepth 1 -name 'TANSORO-Android-*.apk' -print -quit)"
+          cat > release/RELEASE_NOTES.md <<NOTES
+          TANSORO 0.5.0 Android build.
 
           - Display name: TANSORO
           - Package: com.vaultis.app (preserved for local-data compatibility)
@@ -115,12 +188,12 @@ jobs:
           - FLAG_SECURE enabled; Android backup disabled.
           - Existing .vaultis and .neriva encrypted backups remain restorable.
 
-          Signing notice: this CI preview uses the runner's debug signing key. It is installable, but the signature is not a stable production identity. Export your encrypted vault before installing a preview signed with another key. Production updates require a private release keystore in GitHub Actions Secrets.
+          Signing: $SIGNING_NOTE
+
+          Always keep a secure offline backup of the release keystore. Losing it prevents signed in-place updates.
           NOTES
-          gh release create "v0.5.0-android-preview-${GITHUB_RUN_NUMBER}" \
-            "release/TANSORO-Android-preview-${GITHUB_RUN_NUMBER}.apk" \
-            release/SHA256SUMS.txt \
+          gh release create "$TAG" "$APK" release/SHA256SUMS.txt release/SIGNING.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "TANSORO 0.5.0 Android Preview ${GITHUB_RUN_NUMBER}" \
+            --title "$TITLE" \
             --notes-file release/RELEASE_NOTES.md \
             --prerelease
