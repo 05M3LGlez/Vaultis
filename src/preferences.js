@@ -1,7 +1,7 @@
 const STORAGE_KEY = "vaultis.preferences.v1";
 const ALLOWED_IDLE_MINUTES = new Set([1, 3, 5, 10]);
 const ALLOWED_THEMES = new Set(["system", "light", "dark"]);
-export const DEFAULT_PREFERENCES = Object.freeze({ idleMinutes: 5, theme: "system" });
+export const DEFAULT_PREFERENCES = Object.freeze({ idleMinutes: 5, theme: "dark" });
 export function normalizePreferences(value) {
   const idleMinutes = Number(value?.idleMinutes);
   const theme = ALLOWED_THEMES.has(value?.theme) ? value.theme : DEFAULT_PREFERENCES.theme;
