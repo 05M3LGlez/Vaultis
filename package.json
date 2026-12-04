@@ -1,6 +1,6 @@
 {
   "name": "orionguard",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,12 +8,12 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate-precache-manifest.mjs && node scripts/verify-offline-build.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "android:add": "cap add android",
     "android:sync": "npm run build && cap sync android",
-    "check": "node --check src/main.js && node --check src/crypto.js && node --check src/biometric.js && node --check src/preferences.js && node --check src/security-audit.js && node --check scripts/prepare-android.mjs",
+    "check": "node --check src/main.js && node --check src/crypto.js && node --check src/biometric.js && node --check src/preferences.js && node --check src/security-audit.js && node --check scripts/prepare-android.mjs && node --check public/sw.js && node --check scripts/generate-precache-manifest.mjs && node --check scripts/verify-offline-build.mjs",
     "tauri": "tauri",
     "tauri:build": "tauri build --bundles msi,nsis"
   },
