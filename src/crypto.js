@@ -34,8 +34,8 @@ function aad(vaultId, purpose) {
 }
 
 async function deriveWrappingKey(password, salt) {
-  if (typeof password !== "string" || password.length < 12 || password.length > 1024) {
-    throw new Error("La contraseña maestra debe tener entre 12 y 1024 caracteres.");
+  if (typeof password !== "string" || password.length === 0) {
+    throw new Error("La contraseña maestra no puede estar vacía.");
   }
   const raw = await argon2id({
     password, salt, iterations: KDF.iterations, parallelism: KDF.parallelism,
