@@ -31,6 +31,9 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
 
+      - name: Check JavaScript syntax
+        run: npm run check
+
       - name: Run tests
         run: npm test
 
