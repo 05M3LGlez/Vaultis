@@ -39,20 +39,13 @@
         <div class="brand"><span class="brand-symbol">V</span><div><strong>VAULTIS</strong><small>PRIVATE VAULT</small></div></div>
         <div class="vault-indicator"><i></i><span>BÓVEDA DESBLOQUEADA</span></div>
         <nav class="side-nav" aria-label="Navegación">
-          <button class="nav-item active" data-view="all"><span>▦</span>Todas las entradas<b id="nav-total">0</b></button>
+          <button class="nav-item active" data-view="all"><span>⌂</span>Inicio<b id="nav-total">0</b></button>
           <button class="nav-item" data-view="favorites"><span>☆</span>Favoritos</button>
-          <div class="nav-label">CATEGORÍAS</div>
-          <button class="nav-item" data-category="login"><i class="category green"></i>Accesos</button>
-          <button class="nav-item" data-category="card"><i class="category amber"></i>Tarjetas</button>
-          <button class="nav-item" data-category="secure-note"><i class="category blue"></i>Notas seguras</button>
-          <button class="nav-item" data-category="identity"><i class="category violet"></i>Identidades</button>
-          <div class="nav-label">HERRAMIENTAS</div>
-          <button class="nav-item" data-view="generator"><span>✳</span>Generador</button>
-          <button class="nav-item" data-view="security"><span>◇</span>Centro de seguridad</button>
+          <button class="nav-item" data-view="security"><span>◇</span>Seguridad</button>
+          <button class="nav-item" data-view="settings"><span>⚙</span>Ajustes</button>
         </nav>
         <div class="side-bottom">
           <div class="local-card"><span>⌁</span><div><strong>Solo en este dispositivo</strong><small>Contenido cifrado localmente.</small></div></div>
-          <button class="nav-item" data-view="settings"><span>⚙</span>Ajustes</button>
           <button class="nav-item lock-item" id="lock-button"><span>◈</span>Bloquear bóveda</button>
         </div>
       </aside>
@@ -60,13 +53,13 @@
       <section class="main">
         <header class="topbar">
           <div class="mobile-brand"><span class="brand-symbol">V</span><strong>VAULTIS</strong></div>
-          <div class="crumb"><span>ESPACIO PRIVADO</span><b>/</b><strong id="crumb-title">Todas las entradas</strong></div>
+          <div class="crumb"><span>ESPACIO PRIVADO</span><b>/</b><strong id="crumb-title">Inicio</strong></div>
           <div class="top-actions"><span class="offline-label"><i></i> OFFLINE</span><button class="btn btn-primary btn-small" id="add-entry">＋ <span>Nueva entrada</span></button><button id="mobile-lock" class="mobile-lock" aria-label="Bloquear bóveda">◈</button></div>
         </header>
 
         <section id="entries-view" class="view">
           <div class="page-heading">
-            <div><div class="eyebrow">TU ESPACIO SEGURO</div><h2 id="page-title">Todas las entradas</h2><p class="muted" id="page-description">Tus credenciales, organizadas y protegidas.</p></div>
+            <div><div class="eyebrow">TU ESPACIO SEGURO</div><h2 id="page-title">Inicio</h2><p class="muted" id="page-description">Tus credenciales, organizadas y protegidas.</p></div>
             <div class="count-block"><strong id="entry-count">0</strong><span>ELEMENTOS<br>PROTEGIDOS</span></div>
           </div>
           <div class="toolbar">
@@ -104,16 +97,19 @@
         <section id="settings-view" class="view settings-view hidden">
           <div class="eyebrow">PREFERENCIAS</div><h2>Ajustes</h2><p class="muted">Configuración local y control de acceso.</p>
           <div class="settings-card biometric-settings"><div><strong>Desbloqueo con huella</strong><p id="biometric-status">Comprobando disponibilidad biométrica…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar huella</button></div>
-          <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Bloquear tras un período de inactividad.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
+          <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Preferencia local que se conserva entre sesiones.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
           <div class="settings-card"><div><strong>Exportar copia cifrada</strong><p>Guarda un archivo protegido para recuperación.</p></div><button id="export-backup" class="btn btn-secondary">Exportar</button></div>
           <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Comprueba el archivo antes de sustituir la bóveda.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar</button><input id="restore-file-settings" class="sr-only" type="file" accept=".vaultis,application/json"></div>
           <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Reenvuelve la clave de la bóveda sin volver a cifrar todas las entradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar</button></div>
           <div class="settings-card danger"><div><strong>Eliminar bóveda local</strong><p>Elimina permanentemente los datos guardados en este dispositivo.</p></div><button id="delete-vault" class="btn btn-danger">Eliminar</button></div>
-          <p class="settings-foot">VAULTIS 0.2.0 · Argon2id · AES-256-GCM · Sin permisos de red en Android</p>
+          <p class="settings-foot">VAULTIS 0.3.0 · Argon2id · AES-256-GCM · Sin permisos de red en Android</p>
         </section>
       </section>
       <nav class="mobile-nav" aria-label="Navegación móvil">
-        <button data-mobile-view="all" class="active"><span>▦</span>Vault</button><button data-mobile-view="favorites"><span>☆</span>Favoritos</button><button data-mobile-view="generator"><span>✳</span>Generador</button><button data-mobile-view="settings"><span>⚙</span>Ajustes</button>
+        <button data-mobile-view="all" class="active"><span>⌂</span>Inicio</button>
+        <button data-mobile-view="favorites"><span>☆</span>Favoritos</button>
+        <button data-mobile-view="security"><span>◇</span>Seguridad</button>
+        <button data-mobile-view="settings"><span>⚙</span>Ajustes</button>
       </nav>
     </section>
   </main>

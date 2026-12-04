@@ -3,17 +3,19 @@ import { createVault, unlockVault, encryptSnapshot, changeMasterPassword } from 
 import { getEnvelope, setEnvelope, removeVault, requestPersistentStorage } from "./store.js";
 import { generatePassword } from "./password-generator.js";
 import { getBiometricStatus, enableBiometricUnlock, readBiometricMasterPassword, disableBiometricUnlock } from "./biometric.js";
+import { loadPreferences, savePreferences } from "./preferences.js";
+import { analyzePasswordSecurity } from "./security-audit.js";
 
 const $ = id => document.getElementById(id);
 const state = {
   dataKey: null, envelope: null, entries: [], selectedId: null, view: "all", category: "",
-  idleMinutes: 5, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
+  idleMinutes: loadPreferences().idleMinutes, lastActivity: Date.now(), hiddenAt: 0, clipboardValue: "", clipboardTimer: 0,
   pendingRestore: null, restoreTarget: "gate", biometricAvailable: false, biometricEnabled: false
 };
 let toastTimer = 0;
 
 const labels = {
-  all:"Todas las entradas", favorites:"Favoritos", login:"Accesos", card:"Tarjetas",
+  all:"Inicio", favorites:"Favoritos", login:"Accesos", card:"Tarjetas",
   "secure-note":"Notas seguras", identity:"Identidades", generator:"Generador",
   security:"Centro de seguridad", settings:"Ajustes"
 };
@@ -418,28 +420,20 @@ function statCard(title, value, description, variant = "") {
   return card;
 }
 function renderSecurity() {
-  const secrets = new Map();
-  const duplicateIds = new Set();
-  let weak = 0;
-  for (const entry of state.entries) {
-    if (entry.secret && entry.secret.length < 12) weak++;
-    if (entry.secret) {
-      if (secrets.has(entry.secret)) { duplicateIds.add(secrets.get(entry.secret)); duplicateIds.add(entry.id); }
-      else secrets.set(entry.secret, entry.id);
-    }
-  }
+  const audit = analyzePasswordSecurity(state.entries);
+  const affectedIds = new Set([...audit.shortIds, ...audit.duplicateIds]);
   $("security-summary").replaceChildren(
-    statCard("Credenciales", String(state.entries.length), "guardadas"),
-    statCard("Débiles", String(weak), "menos de 12 caracteres", weak ? "warning" : "good"),
-    statCard("Reutilizadas", String(duplicateIds.size), "entradas afectadas", duplicateIds.size ? "warning" : "good")
+    statCard("Contraseñas", String(audit.analyzedCount), "accesos analizados"),
+    statCard("Cortas", String(audit.shortIds.size), "criterio orientativo", audit.shortIds.size ? "warning" : "good"),
+    statCard("Reutilizadas", String(audit.duplicateIds.size), "entradas afectadas", audit.duplicateIds.size ? "warning" : "good")
   );
   const list = $("security-list");
   list.replaceChildren();
   for (const entry of state.entries) {
+    if (!affectedIds.has(entry.id)) continue;
     const problems = [];
-    if (entry.secret && entry.secret.length < 12) problems.push("Contraseña corta");
-    if (duplicateIds.has(entry.id)) problems.push("Contraseña reutilizada");
-    if (!problems.length) continue;
+    if (audit.shortIds.has(entry.id)) problems.push("Contraseña corta");
+    if (audit.duplicateIds.has(entry.id)) problems.push("Contraseña reutilizada");
     const row = document.createElement("div"); row.className = "security-row";
     const name = document.createElement("strong"); name.textContent = entry.title;
     const issue = document.createElement("span"); issue.textContent = problems.join(" · ");
@@ -447,9 +441,9 @@ function renderSecurity() {
     button.addEventListener("click", () => openEntry(entry));
     row.append(name, issue, button); list.append(row);
   }
-  if (!weak && !duplicateIds.size) {
+  if (!affectedIds.size) {
     const message = document.createElement("p"); message.className = "muted";
-    message.textContent = "No se encontraron contraseñas cortas o reutilizadas en las entradas analizadas.";
+    message.textContent = "No se encontraron contraseñas cortas o reutilizadas en los accesos analizados.";
     list.append(message);
   }
 }
@@ -606,21 +600,24 @@ setInterval(() => {
 
 async function lockVault() {
   if (!state.dataKey) return;
-  try {
-    if (state.clipboardValue) {
-      const current = await navigator.clipboard.readText();
-      if (current === state.clipboardValue) await navigator.clipboard.writeText("");
-    }
-  } catch {}
+  const copiedSecret = state.clipboardValue;
+  // Bloquea la bóveda inmediatamente; el portapapeles no retrasa el cierre.
   showGate(true);
   toast("Bóveda bloqueada.");
+  if (!copiedSecret) return;
+  try {
+    const current = await navigator.clipboard.readText();
+    if (current === copiedSecret) await navigator.clipboard.writeText("");
+  } catch { /* Android o el navegador pueden denegar permisos del portapapeles. */ }
 }
 
 $("lock-button").addEventListener("click", lockVault);
 $("mobile-lock").addEventListener("click", lockVault);
 $("auto-lock").addEventListener("change", event => {
   state.idleMinutes = Number(event.target.value);
-  toast("Bloqueo automático actualizado.");
+  toast(savePreferences({ idleMinutes: state.idleMinutes })
+    ? "Preferencia de bloqueo guardada."
+    : "El cambio solo durará esta sesión: no se pudo guardar la preferencia.");
 });
 $("add-entry").addEventListener("click", () => openEntry());
 $("empty-add").addEventListener("click", () => openEntry());
@@ -651,6 +648,7 @@ document.addEventListener("keydown", event => {
 });
 
 (async function start() {
+  $("auto-lock").value = String(state.idleMinutes);
   if (!window.isSecureContext || !crypto?.subtle || !indexedDB) {
     $("gate-error").textContent = "Este entorno no ofrece criptografía o almacenamiento seguros. Usa HTTPS, localhost o VAULTIS Android.";
     $("gate-submit").disabled = true;

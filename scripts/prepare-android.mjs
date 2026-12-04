@@ -49,7 +49,7 @@ if (!Number.isSafeInteger(runNumber) || runNumber < 1) throw new Error("GITHUB_R
 if (!/\bversionCode\s+\d+/.test(gradle)) throw new Error("No se encontró versionCode en app/build.gradle.");
 gradle = gradle.replace(/\bversionCode\s+\d+/, "versionCode " + runNumber);
 if (!/\bversionName\s+["'][^"']+["']/.test(gradle)) throw new Error("No se encontró versionName en app/build.gradle.");
-gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.2.0-preview.' + runNumber + '"');
+gradle = gradle.replace(/\bversionName\s+["'][^"']+["']/, 'versionName "0.3.0-preview.' + runNumber + '"');
 await writeFile(gradlePath, gradle);
 
 await mkdir(dirname(activityPath), { recursive: true });

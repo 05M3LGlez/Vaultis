@@ -1,6 +1,6 @@
 # VAULTIS
 
-**Bóveda privada de contraseñas · Android nativo + web offline · Versión 0.2.0**
+**Bóveda privada de contraseñas · Android nativo + web offline · Versión 0.3.0**
 
 VAULTIS cifra localmente la información de la bóveda. No utiliza cuenta, servidor, sincronización en nube, telemetría ni publicidad. La misma interfaz se empaqueta dentro de una aplicación Android nativa mediante Capacitor.
 
@@ -17,6 +17,16 @@ VAULTIS cifra localmente la información de la bóveda. No utiliza cuenta, servi
 - Desbloqueo biométrico nativo: huella fuerte protegida por Android Keystore; la contraseña maestra sigue siendo el método de respaldo.
 - Contraseña maestra sin límites artificiales de longitud (se exige que no esté vacía).
 - PWA web offline e instalador Android nativo generado por GitHub Actions.
+
+## Cambios 0.3.0
+
+- Navegación principal reducida a Inicio, Favoritos, Seguridad y Ajustes; las categorías permanecen disponibles desde el filtro.
+- Preferencia de bloqueo automático persistente en el dispositivo.
+- El bloqueo de la bóveda ya no espera a que Android responda por el portapapeles.
+- El Centro de seguridad analiza solo entradas de tipo Acceso; tarjetas y notas no se clasifican erróneamente como contraseñas.
+- Pruebas unitarias añadidas para preferencias y análisis de contraseñas.
+
+El autorrelleno nativo de Android sigue pendiente: requiere un servicio Autofill y un puente seguro con el almacén cifrado; no se habilita hasta diseñar esa integración sin duplicar secretos en almacenamiento plano.
 
 ## Instalador Android
 
