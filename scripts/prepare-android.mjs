@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 const root = process.cwd();
 const packageJson = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 const appVersion = packageJson.version;
-if (!/^\\d+\\.\\d+\\.\\d+$/.test(appVersion)) throw new Error("Invalid package version.");
+if (typeof appVersion !== "string" || appVersion.split(".").length !== 3) throw new Error("Invalid package version.");
 const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
 const variablesPath = join(root, "android/variables.gradle");
 const gradlePath = join(root, "android/app/build.gradle");
