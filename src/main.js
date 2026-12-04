@@ -54,8 +54,10 @@ function syncSettingsControls() {
 function applyTheme(theme = state.theme) {
   const themes = ["system","carbon","obsidian","midnight","evergreen","porcelain"];
   state.theme = themes.includes(theme) ? theme : DEFAULT_PREFERENCES.theme;
-  if (state.theme === "system") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.dataset.theme = state.theme;
+  const renderedTheme = state.theme === "system"
+    ? (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "carbon" : "porcelain")
+    : state.theme;
+  document.documentElement.dataset.theme = renderedTheme;
   document.documentElement.dataset.accent = state.accent;
   document.documentElement.dataset.carbonFiber = String(state.carbonFiber);
   document.documentElement.dataset.compact = String(state.compactMode);
@@ -146,12 +148,14 @@ async function refreshBiometricControls(hasVault = true) {
       statusNode.textContent = currentExtended
         ? "Activado · Nivel ampliado. El sistema valida el rostro o la biometría disponible antes de abrir la bóveda."
         : "Activado · Clase 3. La clave está protegida por Android Keystore y exige una nueva autenticación.";
+    } else if (selectedExtended && !status.extendedAvailable) {
+      statusNode.textContent = "No se detectó una modalidad Clase 2 compatible. Selecciona Clase 3 o registra el rostro en los ajustes del dispositivo.";
     } else if (status.strongAvailable) {
       statusNode.textContent = status.faceAvailable
-        ? "Biometría fuerte disponible. El sistema también puede ofrecer otras modalidades inscritas."
+        ? "Autenticación Clase 3 disponible. El sistema puede ofrecer el rostro u otras modalidades inscritas."
         : "Biometría fuerte de Clase 3 disponible en este dispositivo.";
     } else if (status.extendedAvailable) {
-      statusNode.textContent = "Solo hay biometría ampliada disponible. Algunos sistemas clasifican el desbloqueo facial como Clase 2.";
+      statusNode.textContent = "Disponible la autenticación ampliada de Clase 2. Algunos dispositivos clasifican el rostro como biometría débil.";
     } else {
       statusNode.textContent = status.native
         ? "Android no informa una biometría compatible o no hay un bloqueo seguro configurado."
@@ -812,6 +816,10 @@ $("reset-preferences").addEventListener("click", () => {
   applyTheme();
   savePreferenceAndNotify("Preferencias restauradas.");
   void refreshBiometricControls();
+});
+const systemThemeQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
+systemThemeQuery?.addEventListener?.("change", () => {
+  if (state.theme === "system") applyTheme();
 });
 $("add-entry").addEventListener("click", () => openEntry());
 $("home-add").addEventListener("click", () => openEntry());
