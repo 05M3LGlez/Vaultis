@@ -180,8 +180,8 @@
 
   <dialog id="biometric-modal" class="modal">
     <form id="biometric-form">
-      <div class="modal-head"><div><div class="eyebrow">ALMACÉN SEGURO DEL DISPOSITIVO</div><h3>Activar desbloqueo con huella</h3></div><button type="button" class="x-close" data-close="biometric-modal" aria-label="Cerrar">×</button></div>
-      <p class="muted">Confirma tu contraseña maestra. OrionGuard guardará la credencial en el almacén seguro protegido por Android, no en el navegador. El sistema utilizará la biometría fuerte que admita el dispositivo: rostro o huella.</p>
+      <div class="modal-head"><div><div class="eyebrow">ALMACÉN SEGURO DEL DISPOSITIVO</div><h3>Activar desbloqueo biométrico</h3></div><button type="button" class="x-close" data-close="biometric-modal" aria-label="Cerrar">×</button></div>
+      <p id="biometric-modal-description" class="muted">Confirma tu contraseña maestra. La clave se protegerá en el almacén seguro nativo según el nivel biométrico seleccionado.</p>
       <label for="biometric-master">Contraseña maestra actual</label><input id="biometric-master" type="password" autocomplete="current-password" required>
       <div id="biometric-error" class="error" role="alert"></div>
       <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close="biometric-modal">Cancelar</button><button type="submit" class="btn btn-primary">Verificar y activar</button></div>
