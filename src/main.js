@@ -97,9 +97,9 @@ async function refreshBiometricControls(hasVault = true) {
   const toggle = $("biometric-toggle");
   if (statusNode && toggle) {
     statusNode.textContent = status.enabled
-      ? (status.available ? "Activado. OrionGuard solicitará la huella automáticamente al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
+      ? (status.available ? "Activado. OrionGuard solicitará la biometría del dispositivo al abrir la pantalla de acceso." : "Hay una credencial guardada, pero la biometría ya no está disponible. Usa la contraseña maestra.")
       : (status.available ? "Disponible en este dispositivo. Se pedirá la contraseña maestra para activarlo." : (status.native ? "No hay biometría fuerte habilitada para aplicaciones en este dispositivo." : "La biometría nativa está disponible en Android; Windows Hello requiere su integración nativa."));
-    toggle.textContent = status.enabled ? "Desactivar huella" : "Activar huella";
+    toggle.textContent = status.enabled ? "Desactivar biometría" : "Activar huella";
     toggle.disabled = !status.enabled && !status.available;
   }
 
@@ -134,11 +134,11 @@ async function unlockWithBiometric({ automatic = false } = {}) {
     state.envelope = envelope;
     state.entries = result.payload.entries;
     await showWorkspace();
-    toast("Bóveda desbloqueada con huella.");
+    toast("Bóveda desbloqueada con biometría.");
   } catch {
     $("gate-error").textContent = automatic
-      ? "No se confirmó la huella. Puedes introducir tu contraseña maestra."
-      : "No se pudo desbloquear con huella. Introduce tu contraseña maestra.";
+      ? "No se confirmó la biometría. Puedes introducir tu contraseña maestra."
+      : "No se pudo desbloquear con biometría. Introduce tu contraseña maestra.";
   } finally {
     masterPassword = "";
     clearPasswordFields();
@@ -590,7 +590,7 @@ $("restore-form").addEventListener("submit", async event => {
     else {
       showView("all");
       await refreshBiometricControls();
-      toast("Copia restaurada correctamente. Vuelve a activar la huella si la necesitas.");
+      toast("Copia restaurada correctamente. Vuelve a activar la biometría si la necesitas.");
     }
   } catch {
     $("restore-error").textContent = "No se pudo descifrar la copia. Revisa la contraseña y el archivo.";
@@ -602,11 +602,11 @@ $("change-password-open").addEventListener("click", () => {
 });
 $("biometric-toggle").addEventListener("click", async () => {
   if (state.biometricEnabled) {
-    if (!confirm("Se eliminará la credencial de huella guardada en este dispositivo. La contraseña maestra seguirá funcionando. ¿Continuar?")) return;
+    if (!confirm("Se eliminará la credencial biométrica guardada en este dispositivo. La contraseña maestra seguirá funcionando. ¿Continuar?")) return;
     try {
       await disableBiometricUnlock();
       await refreshBiometricControls();
-      toast("Desbloqueo con huella desactivado.");
+      toast("Desbloqueo biométrico desactivado.");
     } catch { toast("No se pudo desactivar la credencial biométrica."); }
     return;
   }
@@ -628,7 +628,7 @@ $("biometric-form").addEventListener("submit", async event => {
     await enableBiometricUnlock(password);
     $("biometric-modal").close();
     await refreshBiometricControls();
-    toast("Desbloqueo con huella activado.");
+    toast("Desbloqueo biométrico activado.");
   } catch (error) {
     $("biometric-error").textContent = error.message || "No se pudo activar el desbloqueo biométrico.";
   } finally {
