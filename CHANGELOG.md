@@ -23,7 +23,7 @@
 - Se mantiene Argon2id, AES-256-GCM, los identificadores locales y la compatibilidad de restauración .tansoro, .neriva y .vaultis.
 - Transferencia offline entre equipos mediante exportación/importación cifrada; la sincronización automática LAN/nube, Autofill, Passkeys y Windows Hello no se anuncian como implementadas.
 
-# Changelog
+## Historial anterior
 
 ## OrionGuard 0.6.0 — identidad y nueva experiencia
 
