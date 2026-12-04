@@ -12,13 +12,13 @@ test("persists and restores idle timeout and appearance theme",()=>{
 });
 test("preserves old preference records and defaults invalid values",()=>{
  const storage=createStorage();storage.setItem("vaultis.preferences.v1",JSON.stringify({idleMinutes:3}));
- assert.deepEqual(loadPreferences(storage),{idleMinutes:3,theme:"system"});
- assert.deepEqual(normalizePreferences({idleMinutes:999,theme:"neon"}),{idleMinutes:5,theme:"system"});
+ assert.deepEqual(loadPreferences(storage),{idleMinutes:3,theme:"dark"});
+ assert.deepEqual(normalizePreferences({idleMinutes:999,theme:"neon"}),{idleMinutes:5,theme:"dark"});
  storage.setItem("vaultis.preferences.v1","{invalid");
- assert.deepEqual(loadPreferences(storage),{idleMinutes:5,theme:"system"});
+ assert.deepEqual(loadPreferences(storage),{idleMinutes:5,theme:"dark"});
 });
 test("handles unavailable preference storage without breaking the app",()=>{
  const storage={getItem(){throw new Error("blocked")},setItem(){throw new Error("blocked")}};
- assert.deepEqual(loadPreferences(storage),{idleMinutes:5,theme:"system"});
+ assert.deepEqual(loadPreferences(storage),{idleMinutes:5,theme:"dark"});
  assert.equal(savePreferences({idleMinutes:10,theme:"light"},storage),false);
 });
