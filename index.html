@@ -102,35 +102,52 @@
         </section>
 
         <section id="settings-view" class="view settings-view hidden">
-          <div class="eyebrow">PREFERENCIAS</div><h2>Ajustes</h2><p class="muted">Configuración local y control de acceso.</p>
-          <section class="settings-group" aria-labelledby="settings-access">
-            <div class="settings-group-heading"><span>01</span><h3 id="settings-access">Acceso y protección</h3></div>
-            <div class="settings-card"><div><strong>Apariencia</strong><p>Usa el tema del dispositivo o selecciona uno manualmente.</p></div>
-              <select id="theme-select" aria-label="Tema de OrionGuard"><option value="system">Automático del sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
-            </div>
-            <div class="settings-card biometric-settings"><div><strong>Desbloqueo facial o por huella</strong><p id="biometric-status">Comprobando disponibilidad biométrica…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar biometría</button></div>
-            <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Bloquea la bóveda después de un periodo sin actividad.</p></div><select id="auto-lock"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="10">10 minutos</option></select></div>
-            <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Actualiza la protección de la bóveda sin volver a cifrar todas las entradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar</button></div>
-          </section>
-          <section class="settings-group" aria-labelledby="settings-backups">
-            <div class="settings-group-heading"><span>02</span><h3 id="settings-backups">Copias y recuperación</h3></div>
-            <div class="settings-card"><div><strong>Exportar copia cifrada</strong><p>Guarda un archivo protegido para conservar tus datos.</p></div><button id="export-backup" class="btn btn-secondary">Exportar</button></div>
-            <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Verifica el archivo antes de sustituir la bóveda actual.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar</button><input id="restore-file-settings" class="sr-only" type="file" accept=".tansoro,.neriva,.vaultis,application/json"></div>
-          </section>
-          <section class="settings-group settings-group-danger" aria-labelledby="settings-danger">
-            <div class="settings-group-heading"><span>03</span><h3 id="settings-danger">Zona de riesgo</h3></div>
-            <div class="settings-card danger"><div><strong>Eliminar bóveda local</strong><p>Elimina de forma permanente los datos guardados en este dispositivo.</p></div><button id="delete-vault" class="btn btn-danger">Eliminar</button></div>
-          </section>
-          <p class="settings-foot">OrionGuard 0.7.0 · Argon2id · AES-256-GCM · 100 % local</p>
+          <div class="settings-title-row">
+            <div><div class="eyebrow">PANEL DE CONTROL</div><h2>Ajustes</h2><p class="muted">Personaliza la experiencia y define cómo se protege tu bóveda.</p></div>
+            <span class="settings-local-pill"><i></i> CONFIGURACIÓN LOCAL</span>
+          </div>
+          <div class="settings-layout">
+            <section class="settings-group" aria-labelledby="settings-appearance">
+              <div class="settings-group-heading"><span>01</span><h3 id="settings-appearance">Apariencia e interfaz</h3></div>
+              <div class="settings-card"><div><strong>Tema visual</strong><p>Elige una identidad visual para la aplicación.</p></div>
+                <select id="theme-select" aria-label="Tema de OrionGuard">
+                  <option value="carbon">Carbon Premium</option><option value="obsidian">Obsidiana</option><option value="midnight">Medianoche azul</option><option value="evergreen">Bosque profundo</option><option value="porcelain">Porcelana clara</option><option value="system">Según el dispositivo</option>
+                </select>
+              </div>
+              <div class="settings-card"><div><strong>Color de acento</strong><p>Modifica botones, controles y elementos destacados.</p></div>
+                <select id="accent-select" aria-label="Color de acento"><option value="gold">Oro champán</option><option value="blue">Azul acero</option><option value="emerald">Esmeralda</option><option value="violet">Violeta</option><option value="rose">Cobre rosado</option></select>
+              </div>
+              <div class="settings-card"><div><strong>Textura de fibra de carbono</strong><p>Activa el fondo técnico con patrón de fibra de carbono.</p></div><label class="settings-switch"><input id="carbon-fiber-toggle" type="checkbox"><span></span></label></div>
+              <div class="settings-card"><div><strong>Modo compacto</strong><p>Reduce espacios y altura de las tarjetas para mostrar más información.</p></div><label class="settings-switch"><input id="compact-mode-toggle" type="checkbox"><span></span></label></div>
+              <div class="settings-card"><div><strong>Reducir animaciones</strong><p>Minimiza transiciones y movimientos de la interfaz.</p></div><label class="settings-switch"><input id="reduce-motion-toggle" type="checkbox"><span></span></label></div>
+            </section>
+            <section class="settings-group" aria-labelledby="settings-protection">
+              <div class="settings-group-heading"><span>02</span><h3 id="settings-protection">Acceso y protección</h3></div>
+              <div class="settings-card biometric-settings"><div><strong>Desbloqueo facial o biométrico</strong><p id="biometric-status">Comprobando sensores y nivel de autenticación…</p></div><button id="biometric-toggle" class="btn btn-secondary" type="button" disabled>Activar biometría</button></div>
+              <div class="settings-card"><div><strong>Nivel biométrico</strong><p>Define si se admite la modalidad ampliada de autenticación del sistema.</p></div>
+                <select id="biometric-level" aria-label="Nivel biométrico"><option value="strong">Máxima seguridad · Clase 3</option><option value="extended">Compatibilidad ampliada · Clase 2</option></select>
+              </div>
+              <div id="biometric-warning" class="settings-warning hidden" role="note">El nivel ampliado permite el reconocimiento facial débil cuando Android lo ofrece. Esa comprobación no puede vincularse criptográficamente a una clave de Android Keystore; es menos resistente que la biometría fuerte y debe utilizarse solo como comodidad. En dispositivos rooteados o manipulados puede ser eludida.</div>
+              <div class="settings-card"><div><strong>Bloqueo automático</strong><p>Cierra la sesión tras un periodo de inactividad.</p></div><select id="auto-lock" aria-label="Tiempo de bloqueo"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="3">3 minutos</option><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option></select></div>
+              <div class="settings-card"><div><strong>Bloquear al salir de la aplicación</strong><p>Bloquea la bóveda si permanece en segundo plano más de 30 segundos.</p></div><label class="settings-switch"><input id="lock-background-toggle" type="checkbox"><span></span></label></div>
+              <div class="settings-card"><div><strong>Limpiar portapapeles</strong><p>Tiempo tras el que OrionGuard intenta borrar una contraseña copiada.</p></div><select id="clipboard-timeout" aria-label="Tiempo de limpieza del portapapeles"><option value="10">10 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="0">No limpiar automáticamente</option></select></div>
+              <div class="settings-card"><div><strong>Confirmar acciones destructivas</strong><p>Solicita confirmación antes de eliminar entradas o la bóveda.</p></div><label class="settings-switch"><input id="confirm-delete-toggle" type="checkbox"><span></span></label></div>
+              <div class="settings-card"><div><strong>Cambiar contraseña maestra</strong><p>Actualiza la clave principal y conserva tus entradas cifradas.</p></div><button id="change-password-open" class="btn btn-secondary">Cambiar contraseña</button></div>
+            </section>
+            <section class="settings-group" aria-labelledby="settings-backups">
+              <div class="settings-group-heading"><span>03</span><h3 id="settings-backups">Datos y recuperación</h3></div>
+              <div class="settings-card"><div><strong>Exportar copia cifrada</strong><p>Guarda un respaldo protegido que solo puede abrirse con tu contraseña maestra.</p></div><button id="export-backup" class="btn btn-secondary">Exportar copia</button></div>
+              <div class="settings-card"><div><strong>Restaurar copia cifrada</strong><p>Comprueba el archivo y la contraseña antes de sustituir la bóveda actual.</p></div><button id="import-backup" class="btn btn-secondary">Restaurar copia</button><input id="restore-file-settings" class="sr-only" type="file" accept=".tansoro,.neriva,.vaultis,application/json"></div>
+              <div class="settings-card"><div><strong>Restablecer preferencias</strong><p>Devuelve temas y controles de interfaz a sus valores predeterminados. No borra tus datos.</p></div><button id="reset-preferences" class="btn btn-secondary">Restablecer ajustes</button></div>
+            </section>
+            <section class="settings-group settings-group-danger" aria-labelledby="settings-danger">
+              <div class="settings-group-heading"><span>04</span><h3 id="settings-danger">Zona de riesgo</h3></div>
+              <div class="settings-card danger"><div><strong>Eliminar bóveda local</strong><p>Elimina de forma permanente los datos guardados en este dispositivo.</p></div><button id="delete-vault" class="btn btn-danger">Eliminar bóveda</button></div>
+            </section>
+          </div>
+          <p class="settings-foot">OrionGuard 0.7.0 · Cifrado local AES-256-GCM · KDF Argon2id · Sin cuenta ni servidor</p>
         </section>
-      </section>
-      <nav class="mobile-nav" aria-label="Navegación móvil">
-        <button data-mobile-view="home" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10a.8.8 0 0 1-.8.8h-5.4v-6h-4.6v6H4.3a.8.8 0 0 1-.8-.8z"/></svg></span>Inicio</button>
-        <button data-mobile-view="security"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 6v5.3c0 5-3.3 8.7-8 10.9-4.7-2.2-8-5.9-8-10.9V6z"/><path d="m8.4 12.2 2.3 2.3 4.9-5"/></svg></span>Seguridad</button>
-        <button data-mobile-view="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Z"/><path d="m19.3 13.5 1.1.8-1.3 2.3-1.3-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-2.7l-.3-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.5-1.3-2.3 1.1-.8a7.1 7.1 0 0 1 0-1.9l-1.1-.8 1.3-2.3 1.3.5a7.8 7.8 0 0 1 1.6-.9l.3-1.4h2.7l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.5 1.3 2.3-1.1.8a7.1 7.1 0 0 1 0 1.9Z"/></svg></span>Ajustes</button>
-      </nav>
-    </section>
-  </main>
+      </main>
 
   <dialog id="entry-modal" class="modal">
     <form id="entry-form">
