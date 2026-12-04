@@ -27,6 +27,9 @@ manifest = manifest.replace(/<application\b[^>]*>/, tag => {
 if (!manifest.includes('xmlns:tools="http://schemas.android.com/tools"')) {
   manifest = manifest.replace("<manifest", '<manifest xmlns:tools="http://schemas.android.com/tools"');
 }
+if (!manifest.includes('android.permission.USE_BIOMETRIC')) {
+  manifest = manifest.replace(/<application\\b/, '<uses-permission android:name="android.permission.USE_BIOMETRIC" />\\n    <application');
+}
 if (!/tools:node="remove"/.test(manifest)) {
   manifest = manifest.replace(/<application\b/, '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />\n    <application');
 }
