@@ -144,7 +144,9 @@ async function refreshBiometricControls(hasVault = true) {
   const selectedExtended = state.biometricLevel === "extended";
   const currentExtended = status.enabledLevel === "extended";
   if (statusNode && toggle) {
-    if (status.enabled) {
+    if (status.enabled && !status.available) {
+      statusNode.textContent = "Hay una credencial guardada, pero la biometría ya no está disponible. Desactívala o usa tu contraseña maestra.";
+    } else if (status.enabled) {
       statusNode.textContent = currentExtended
         ? "Activado · Nivel ampliado. El sistema valida el rostro o la biometría disponible antes de abrir la bóveda."
         : "Activado · Clase 3. La clave está protegida por Android Keystore y exige una nueva autenticación.";
@@ -686,6 +688,9 @@ $("biometric-toggle").addEventListener("click", async () => {
   if (!state.biometricAvailable) return;
   $("biometric-form").reset();
   $("biometric-error").textContent = "";
+  $("biometric-modal-description").textContent = state.biometricLevel === "extended"
+    ? "Nivel ampliado: tras validar el rostro u otra biometría del sistema, OrionGuard leerá una credencial cifrada del almacén nativo. La Clase 2 no queda vinculada criptográficamente a la clave de Keystore y ofrece menos protección que la Clase 3."
+    : "Máxima seguridad: Android Keystore protegerá la credencial y exigirá una nueva autenticación biométrica fuerte de Clase 3 en cada desbloqueo.";
   $("biometric-modal").showModal();
 });
 $("biometric-modal").addEventListener("close", () => { $("biometric-master").value = ""; });
