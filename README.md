@@ -41,7 +41,7 @@ Las copias cifradas pueden exportarse en un dispositivo y transferirse físicame
 
 ## Seguridad y recuperación
 
-La bóveda local no envía contraseñas al servidor. Mantén al menos una copia cifrada en un medio separado y comprueba periódicamente que puedes restaurarla. No existe una clave maestra de recuperación independiente en 0.7.0: perder la contraseña maestra y todas las sesiones desbloqueadas puede hacer irrecuperables los datos.
+La bóveda local no envía contraseñas al servidor. Mantén al menos una copia cifrada en un medio separado y comprueba periódicamente que puedes restaurarla. No existe una clave maestra de recuperación independiente en 0.8.0: perder la contraseña maestra y todas las sesiones desbloqueadas puede hacer irrecuperables los datos.
 
 Esta versión es una entrega técnica; no equivale a una auditoría criptográfica independiente ni a una certificación de seguridad.
 
@@ -66,4 +66,4 @@ Descargas: https://github.com/05M3LGlez/Vaultis/releases
 
 ## Alcance posterior
 
-Autofill nativo, Passkeys/proveedor de credenciales del sistema, Windows Hello, sincronización directa Android–Windows por red local, sincronización remota cifrada, recuperación independiente de la contraseña maestra, TOTP, adjuntos cifrados y auditoría externa quedan como hitos separados. No se presentan como funciones disponibles en 0.7.0.
+Autofill nativo, Passkeys/proveedor de credenciales del sistema, Windows Hello, sincronización directa Android–Windows por red local, sincronización remota cifrada, recuperación independiente de la contraseña maestra, TOTP, adjuntos cifrados y auditoría externa quedan como hitos separados. No se presentan como funciones disponibles en 0.8.0.
